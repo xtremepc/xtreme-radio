@@ -79,8 +79,8 @@ describe.skipIf(!hasPhp)('segnala.php', () => {
     expect((await post(payload({ stationName: 'x'.repeat(500) }))).status).toBe(400);
   });
 
-  it('corpo oltre 4 KB → 400', async () => {
-    const r = await post(JSON.stringify(payload({ error: 'x'.repeat(5000) })));
+  it('corpo oltre 8 KB → 400', async () => {
+    const r = await post(JSON.stringify(payload({ error: 'x'.repeat(9000) })));
     expect(r.status).toBe(400);
   });
 
@@ -98,6 +98,17 @@ describe.skipIf(!hasPhp)('segnala.php', () => {
     expect(rows[0].stationId).toBe('it:rai1');
     const all = readdirSync(join(dir, 'segnalazioni')).map((f) => { try { return readFileSync(join(dir, 'segnalazioni', f), 'utf8'); } catch { return ''; } }).join('\n');
     expect(all).not.toContain('127.0.0.1');
+  });
+
+  it('campi al massimo con caratteri non ASCII scritti come \\uXXXX (oltre 4 KB) → 200', async () => {
+    const full = payload({
+      stationId: '€'.repeat(100), stationName: '€'.repeat(200), streamUrl: '€'.repeat(500),
+      error: '€'.repeat(200), appVersion: '€'.repeat(30), os: '€'.repeat(100),
+    });
+    const body = JSON.stringify(full).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+    expect(body.length).toBeGreaterThan(4096);
+    expect(body.length).toBeLessThanOrEqual(8192);
+    expect((await post(body)).status).toBe(200);
   });
 
   it('oltre 20 segnalazioni in un’ora dallo stesso IP → 429 (server nuovo)', async () => {

@@ -8,7 +8,7 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '0');
 error_reporting(0);
 
-const MAX_BODY = 4096;
+const MAX_BODY = 8192; // i campi al massimo con caratteri non ASCII scritti come \uXXXX superano 4 KB
 const RATE_LIMIT = 20;
 const RATE_WINDOW = 3600;
 const FIELDS = [

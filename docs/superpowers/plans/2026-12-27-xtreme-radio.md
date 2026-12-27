@@ -195,11 +195,11 @@ test('mac: cartella dati standard', () => {
 
 - [ ] **Step 1: Test che falliscono** (elemento audio finto che emette `playing`/`error`/`stalled`):
   - `play` imposta `audio.crossOrigin = 'anonymous'`, risolve il primo stream e passa a `playing` all'evento `playing`.
-  - `errore sul primo stream → prova il secondo`; `tutti falliscono → stato error`; per stazione `source 'rb'` senza stream funzionanti prova `byUuid` per un URL aggiornato prima di arrendersi.
+  - `errore sul primo stream → prova il secondo`; `tutti falliscono → stato error`; per ogni stazione con `rbUuid` (italiane comprese, come da spec) senza stream funzionanti prova `byUuid` per un URL aggiornato come ultima risorsa, prima di arrendersi.
   - `nessun evento playing entro 15 s → considerato errore e si passa al successivo`.
   - `interruzione durante l'ascolto (evento error o stalled per 10 s) → un nuovo tentativo sullo stesso stream, poi il successivo`.
   - `.m3u8` con `Hls.isSupported()` → usa hls.js; altrimenti `audio.src`.
-  - `play` su stazione `rb` chiama `click(rbUuid)` una volta.
+  - stazione `rb`: `click(rbUuid)` una volta sola, quando la stazione arriva a `playing` (non al semplice `play`).
 - [ ] **Step 2:** → FAIL. **Step 3: Implementa**; collega in `app.js`: tessera → `play`, manopola → `toggle`, volume salvato nelle preferenze, stazione aggiunta ai recenti e salvata come `lastStation`; all'avvio mostra `lastStation` senza farla partire; Media Session con titolo = nome stazione e azioni play/pause; in errore mostra il messaggio e, se `source 'it'`, il pulsante "Segnala" (Task 10).
 - [ ] **Step 4:** → PASS; prova a mano RTL 102.5 (HLS), Rai Radio 1 e una radio `http://` del mondo.
 - [ ] **Step 5: Commit** `feat: lettore con indirizzi di riserva e ripresa`.
@@ -275,7 +275,7 @@ test('mac: cartella dati standard', () => {
 **Interfaces:**
 - Consumes: formato `italiane.json` (Task 5), formato `version.json` e payload di `sendReport` (Task 10).
 
-- [ ] **Step 1: Test che fallisce** (avvia `php -S` sulla cartella `radio/` del sito): POST valido → 200 `{"ok":true}` e una riga JSON aggiunta a `segnalazioni/AAAA-MM.jsonl`; metodo GET → 405; corpo oltre 4 KB o JSON non valido → 400; più di 20 segnalazioni in un'ora dallo stesso IP → 429.
+- [ ] **Step 1: Test che fallisce** (avvia `php -S` sulla cartella `radio/` del sito): POST valido → 200 `{"ok":true}` e una riga JSON aggiunta a `segnalazioni/AAAA-MM.jsonl`; metodo GET → 405; corpo oltre 8 KB o JSON non valido → 400; più di 20 segnalazioni in un'ora dallo stesso IP → 429.
 - [ ] **Step 2:** → FAIL. **Step 3: Implementa `segnala.php`** (salva solo i campi del payload più data; IP usato solo come hash per il limite, non salvato in chiaro). `segnalazioni/.htaccess` con `Require all denied`.
 - [ ] **Step 4:** → PASS.
 - [ ] **Step 5:** `version.json` = `{ "version": "0.1.0", "url": "https://www.xtremepc.it/radio/" }`; `italiane.json` = copia di `data/italiane.json`. `index.html`: pagina di download nello stile Sintonia (stessi colori e carattere), italiano e inglese, pulsanti per Windows (.zip consigliato, .exe portable) e Mac (Apple Silicon / Intel), istruzioni per aprire un programma non firmato (Mac: Impostazioni → Privacy e sicurezza → "Apri comunque"; Windows: "Ulteriori informazioni" → "Esegui comunque"), citazione di Radio Browser.
