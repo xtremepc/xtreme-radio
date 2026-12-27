@@ -17,3 +17,5 @@ I file da scaricare vanno nella stessa cartella di `index.html`, con questi nomi
 - `Xtreme-Radio-0.1.0-mac-x64.dmg`
 
 Se cambi versione, aggiorna `version.json` e i nomi nei link di `index.html`.
+
+`LICENZA.txt` è la licenza d'uso del programma: caricala insieme a `index.html` (la pagina la collega in fondo). Se modifichi la licenza, aggiorna anche la copia nella radice del repository dell'app.

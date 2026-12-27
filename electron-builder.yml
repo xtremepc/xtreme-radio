@@ -1,6 +1,6 @@
 appId: it.xtremepc.radio
 productName: Xtreme Radio
-copyright: Copyright © 2026 XtremePC
+copyright: Copyright © 2026 Xtreme Pc s.a.s. di Ferrero Carlo & C.
 
 directories:
   output: release
@@ -24,9 +24,24 @@ mac:
   # codesign --verify e macOS lo dichiara "danneggiato" dopo il download.
   identity: "-"
   hardenedRuntime: false
+  extraResources:
+    - from: LICENZA.txt
+      to: LICENZA.txt
 
 dmg:
   artifactName: Xtreme-Radio-${version}-mac-${arch}.${ext}
+  # Nella finestra del .dmg, accanto all'app, c'è anche la licenza d'uso.
+  contents:
+    - x: 130
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications
+    - x: 270
+      y: 360
+      type: file
+      path: LICENZA.txt
 
 win:
   target:
@@ -36,6 +51,10 @@ win:
       arch: [x64]
   icon: build/icon.png
   artifactName: Xtreme-Radio-${version}-win-x64.${ext}
+  # La licenza d'uso accanto a Xtreme Radio.exe (nello zip e nella cartella del portable).
+  extraFiles:
+    - from: LICENZA.txt
+      to: LICENZA.txt
 
 portable:
   artifactName: Xtreme-Radio-${version}-win-x64-portable.exe

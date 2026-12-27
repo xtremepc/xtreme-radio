@@ -8,6 +8,7 @@ import { renderLibrary, libraryStations } from './views/library.js';
 import { createFaviconResolver } from './logo.js';
 import { createSettingsDialog, createUpdateNotice } from './views/dialogs.js';
 import licenseText from './fonts/OFL.txt';
+import appLicenseText from '../../LICENZA.txt';
 import { createPlayer } from './player.js';
 import { createDial } from './dial.js';
 import { createWaveform } from './waveform.js';
@@ -432,6 +433,7 @@ async function init() {
     openExternal: xr.openExternal,
     version: info.version,
     licenseText,
+    appLicenseText,
     getPreference: () => languagePref,
     onLanguage: changeLanguage,
   });

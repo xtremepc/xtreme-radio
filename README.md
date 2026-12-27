@@ -45,3 +45,9 @@ L'app legge `https://www.xtremepc.it/radio/italiane.json` e lo usa se la sua `re
 2. Verifica gli stream: `npm run check-streams` (oppure solo alcune radio: `npm run check-streams -- rai-radio1 rtl-1025`).
 3. Carica il file sul sito come `radio/italiane.json`.
 4. Fai il commit: la prossima versione dell'app lo includerà.
+
+## Licenza
+
+© 2026 Xtreme Pc s.a.s. di Ferrero Carlo & C. Uso gratuito, modifiche non consentite.
+Le condizioni sono in [LICENZA.txt](LICENZA.txt), incluso nei pacchetti e nella finestra Informazioni.
+I componenti di terzi (Electron, hls.js, il carattere Archivo) restano sotto le loro licenze.

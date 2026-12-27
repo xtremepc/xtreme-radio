@@ -11,7 +11,7 @@ const isHttps = (url) => {
 
 // getPreference() → 'it' | 'en' | null (automatica); onLanguage(pref) applica e salva.
 export function createSettingsDialog({
-  root = document, t, openExternal, version, licenseText, getPreference, onLanguage,
+  root = document, t, openExternal, version, licenseText, appLicenseText = '', getPreference, onLanguage,
 }) {
   const dialog = root.getElementById('settings-dialog');
   const opener = root.getElementById('settings');
@@ -55,6 +55,8 @@ export function createSettingsDialog({
     input.addEventListener('change', () => onLanguage(input.value === 'auto' ? null : input.value));
   });
   root.getElementById('license-text').textContent = licenseText;
+  const appLicense = root.getElementById('app-license-text');
+  if (appLicense) appLicense.textContent = appLicenseText;
   refresh();
   return { open, refresh };
 }

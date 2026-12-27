@@ -31,6 +31,10 @@ async function startServer() {
 }
 
 describe('file del sito', () => {
+  it('LICENZA.txt del sito è uguale a quella dell\'app', () => {
+    expect(readFileSync(join(SITE, 'LICENZA.txt')).equals(readFileSync(resolve(__dirname, '../../LICENZA.txt')))).toBe(true);
+  });
+
   it('italiane.json è uguale a data/italiane.json', () => {
     expect(readFileSync(join(SITE, 'italiane.json')).equals(readFileSync(resolve(__dirname, '../../data/italiane.json')))).toBe(true);
   });
