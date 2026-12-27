@@ -21,6 +21,8 @@ export function createPlayer({
   let fatalHandler = null;
   let source = null;
   let context = null;
+  let gain = null;
+  let volume = 1;
 
   audio.crossOrigin = 'anonymous';
 
@@ -42,15 +44,24 @@ export function createPlayer({
     audio.load();
   }
 
-  // Un solo grafo audio per tutta la vita della pagina: il Task 8 vi aggancia l'analizzatore.
+  // Un solo grafo audio per tutta la vita della pagina: sorgente → volume → uscita.
+  // L'onda si aggancia alla sorgente, prima del volume, così non ne dipende.
   function ensureAudioGraph() {
     if (!source && AudioContext) {
       try {
         context = new AudioContext();
-        source = context.createMediaElementSource(audio);
-        source.connect(context.destination);
+        // Prima il guadagno: se fallisse dopo la sorgente, l'audio resterebbe muto.
+        const volumeNode = context.createGain();
+        const node = context.createMediaElementSource(audio);
+        volumeNode.gain.value = volume;
+        node.connect(volumeNode);
+        volumeNode.connect(context.destination);
+        source = node;
+        gain = volumeNode;
+        audio.volume = 1;
       } catch {
         source = null;
+        gain = null;
       }
     }
     if (context?.state === 'suspended') context.resume().catch(() => {});
@@ -215,7 +226,9 @@ export function createPlayer({
   }
 
   function setVolume(v) {
-    audio.volume = Math.min(1, Math.max(0, Number(v) || 0));
+    volume = Math.min(1, Math.max(0, Number(v) || 0));
+    if (gain) gain.gain.value = volume;
+    else audio.volume = volume;
   }
 
   return {

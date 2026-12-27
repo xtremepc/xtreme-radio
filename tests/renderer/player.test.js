@@ -411,21 +411,51 @@ describe('createPlayer', () => {
     expect(audio.volume).toBe(0);
   });
 
-  it('analyserSource nasce al primo play, una volta sola, collegato all\'uscita', async () => {
+  // Contesto audio finto: sorgente → guadagno → uscita.
+  function fakeContext() {
     const source = { connect: vi.fn() };
-    const ctx = { destination: {}, state: 'suspended', resume: vi.fn(async () => {}), createMediaElementSource: vi.fn(() => source) };
+    const gain = { gain: { value: 1 }, connect: vi.fn() };
+    const ctx = {
+      destination: {},
+      state: 'suspended',
+      resume: vi.fn(async () => {}),
+      createMediaElementSource: vi.fn(() => source),
+      createGain: vi.fn(() => gain),
+    };
+    source.context = ctx;
     const AudioContext = vi.fn(function FakeContext() { return ctx; });
+    return { source, gain, ctx, AudioContext };
+  }
+
+  it('analyserSource nasce al primo play, una volta sola, collegato all\'uscita tramite il volume', async () => {
+    const { source, gain, ctx, AudioContext } = fakeContext();
     const player = setup({ AudioContext });
     expect(player.analyserSource).toBeNull();
     expect(AudioContext).not.toHaveBeenCalled();
     player.play(station());
     expect(player.analyserSource).toBe(source);
     expect(ctx.createMediaElementSource).toHaveBeenCalledWith(audio);
-    expect(source.connect).toHaveBeenCalledWith(ctx.destination);
+    expect(source.connect).toHaveBeenCalledWith(gain);
+    expect(gain.connect).toHaveBeenCalledWith(ctx.destination);
     expect(ctx.resume).toHaveBeenCalled();
     player.play(station({ id: 'other' }));
     expect(AudioContext).toHaveBeenCalledTimes(1);
     expect(ctx.createMediaElementSource).toHaveBeenCalledTimes(1);
+  });
+
+  it('con il grafo audio il volume passa al guadagno: l\'onda non dipende dal volume', () => {
+    const { gain, AudioContext } = fakeContext();
+    const player = setup({ AudioContext });
+    player.setVolume(0.3);
+    expect(audio.volume).toBe(0.3); // prima del grafo vale l'elemento audio
+    player.play(station());
+    expect(audio.volume).toBe(1);
+    expect(gain.gain.value).toBe(0.3); // il volume scelto prima resta
+    player.setVolume(0.8);
+    expect(gain.gain.value).toBe(0.8);
+    expect(audio.volume).toBe(1);
+    player.setVolume(5);
+    expect(gain.gain.value).toBe(1);
   });
 
   it('senza AudioContext analyserSource resta null e il suono va comunque', async () => {

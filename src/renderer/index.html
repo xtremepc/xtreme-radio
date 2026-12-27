@@ -33,10 +33,10 @@
       <div id="onair" class="onair" data-state="off"><i aria-hidden="true"></i><span class="onair-text"></span></div>
     </section>
 
-    <div id="dial" class="dial" role="group" data-i18n-label="dial.label">
+    <div id="dial" class="dial" role="slider" tabindex="0" aria-orientation="horizontal" data-i18n-label="dial.label">
       <div class="dial-ticks" aria-hidden="true"></div>
       <div class="dial-ticks dial-ticks-major" aria-hidden="true"></div>
-      <!-- Qui scorrerà l'onda del suono reale, dietro la lancetta. -->
+      <!-- L'onda del suono reale, dietro la lancetta (waveform.js). -->
       <svg class="dial-wave" viewBox="0 0 800 70" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
       <div class="dial-labels"></div>
       <div class="dial-needle" aria-hidden="true"></div>

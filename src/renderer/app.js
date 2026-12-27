@@ -3,12 +3,13 @@ import Hls from 'hls.js';
 import { createI18n, pickLanguage, translateDom } from './i18n.js';
 import { renderGrid, filterStations } from './views/grid.js';
 import { createPlayer } from './player.js';
+import { createDial } from './dial.js';
+import { createWaveform } from './waveform.js';
 import it from './locales/it.json';
 import en from './locales/en.json';
 
 const { xr } = window;
 const $ = (id) => document.getElementById(id);
-const DIAL_LABELS = 7;
 const MAX_RECENTS = 30;
 
 const state = {
@@ -25,6 +26,9 @@ const state = {
 let t = (key) => key;
 let grid = null;
 let player = null;
+let dial = null;
+let wave = null;
+let dialStations = []; // l'elenco mostrato nella scala: lo stesso della griglia
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -63,26 +67,24 @@ function setOnAir(on) {
   onair.querySelector('.onair-text').textContent = t(on ? 'onair.on' : 'onair.off');
 }
 
-// Anteprima statica della scala: fino a 7 nomi centrati sulla stazione attiva.
-// Il Task 8 la sostituisce con la scala che si gira e l'onda.
+// Scala: le stazioni della griglia, centrate su quella attiva (se è in questo elenco).
 function renderDial(stations) {
-  const labels = document.querySelector('#dial .dial-labels');
-  const needle = document.querySelector('#dial .dial-needle');
-  labels.replaceChildren();
-  if (!stations.length) {
-    needle.hidden = true;
-    return;
-  }
-  const found = stations.findIndex((s) => s.id === state.current?.id);
-  const index = Math.max(0, found);
-  const count = Math.min(DIAL_LABELS, stations.length);
-  const start = Math.min(Math.max(0, index - Math.floor(count / 2)), stations.length - count);
-  stations.slice(start, start + count).forEach((s, i) => {
-    const label = el('span', start + i === found ? 'on' : '', s.name);
-    labels.append(label);
+  dialStations = stations;
+  dial.update({ stations, currentIndex: stations.findIndex((s) => s.id === state.current?.id) });
+}
+
+// Girare la scala fa partire la stazione come un clic sulla tessera.
+function setupDial() {
+  dial = createDial($('dial'), {
+    onTune: (index) => {
+      const station = dialStations[index];
+      if (station) play(station);
+    },
   });
-  needle.hidden = found < 0; // la stazione attiva può non essere in questo elenco
-  needle.parentElement.style.setProperty('--needle', `${((index - start + 0.5) / count) * 100}%`);
+  wave = createWaveform(document.querySelector('#dial .dial-wave'), {
+    getSource: () => player?.analyserSource ?? null,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
 }
 
 function isFavorite(station) {
@@ -116,6 +118,8 @@ function onPlayerState(playback) {
   showStation(station, now);
   const active = isActive();
   setOnAir(now === 'playing');
+  if (now === 'playing') wave.start();
+  else wave.stop();
   const knob = $('play');
   knob.dataset.state = active ? 'playing' : 'paused';
   knob.setAttribute('aria-label', t(active ? 'controls.pause' : 'controls.play'));
@@ -264,6 +268,7 @@ async function init() {
 
   setupTabs();
   setupSearch();
+  setupDial();
   setupPlayer(prefs.volume);
   setupVolume(prefs.volume);
   showStation(state.current);
