@@ -18,7 +18,7 @@ a{color:inherit}
 .wrap{max-width:880px;margin:0 auto;padding:0 20px}
 header.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
 .logo{white-space:nowrap;font-weight:800;font-stretch:125%;letter-spacing:.14em;text-transform:uppercase;font-size:15px;display:flex;align-items:center;gap:10px}
-.logo img{width:30px;height:30px;border-radius:7px}
+.logo .logo-mark{width:auto;height:28px;display:block}
 .lang{display:flex;gap:4px;background:var(--panel);padding:3px;border-radius:999px;border:1px solid var(--line)}
 .lang button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--grey);padding:5px 13px;border-radius:999px;cursor:pointer}
 .lang button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
@@ -56,7 +56,7 @@ footer a{color:var(--ink)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><img src="assets/icon.png" alt="" width="30" height="30">Xtreme Radio</div>
+    <div class="logo"><img class="logo-mark" src="assets/logo-xtreme.png" alt="Xtreme" width="128" height="28"><span>Radio</span></div>
     <div class="lang" role="group" aria-label="Lingua / Language">
       <button type="button" data-l="it" aria-pressed="true">Italiano</button>
       <button type="button" data-l="en" aria-pressed="false">English</button>

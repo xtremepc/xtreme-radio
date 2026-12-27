@@ -25,7 +25,7 @@ await build({
 for (const file of ['index.html', 'styles.css']) {
   cpSync(`src/renderer/${file}`, `dist/renderer/${file}`);
 }
-for (const dir of ['css', 'fonts', 'locales']) {
+for (const dir of ['css', 'fonts', 'locales', 'img']) {
   const from = `src/renderer/${dir}`;
   if (existsSync(from)) cpSync(from, `dist/renderer/${dir}`, { recursive: true });
 }
