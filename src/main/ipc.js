@@ -3,6 +3,7 @@ const { app, ipcMain, shell } = require('electron');
 const { createStore } = require('./store');
 const { createRadioBrowser } = require('./radiobrowser');
 const { resolveStream } = require('./playlist');
+const { loadItalian } = require('./italian');
 
 // Lega ogni funzione al canale `xr:<nome>`.
 function registerIpc(handlers) {
@@ -41,6 +42,12 @@ function registerAppIpc() {
       if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return [];
       return resolveStream(url);
     },
+    // Il file incluso sta in data/ (dentro l'asar quando l'app è impacchettata).
+    'italian:list': () => loadItalian({
+      bundledPath: path.join(__dirname, '../../data/italiane.json'),
+      cachePath: path.join(app.getPath('userData'), 'italiane-cache.json'),
+      locale: app.getLocale(),
+    }),
     'store:get': () => store.get(),
     'store:set': (patch) => store.set(patch && typeof patch === 'object' ? patch : {}),
     'app:info': () => ({ version: app.getVersion(), locale: app.getLocale() }),

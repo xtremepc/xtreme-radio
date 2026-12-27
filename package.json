@@ -6,7 +6,8 @@
     "build:renderer": "node esbuild.config.mjs",
     "build": "node esbuild.config.mjs",
     "start": "npm run build && electron .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check-streams": "node scripts/check-streams.mjs"
   },
   "license": "UNLICENSED",
   "description": "Xtreme Radio",
