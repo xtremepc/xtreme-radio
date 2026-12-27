@@ -5,7 +5,9 @@ Copia il contenuto di questa cartella in `https://www.xtremepc.it/radio/` (carte
 - `index.html`, `assets/`: la pagina di download.
 - `version.json`, `italiane.json`: letti dall'app. `italiane.json` deve restare uguale a `data/italiane.json` (il test `tests/site/segnala.test.js` lo controlla).
 - `segnala.php`: riceve le segnalazioni. Serve PHP sul server.
-- `segnalazioni/`: deve essere scrivibile dal server. Il suo `.htaccess` blocca l'accesso dal web. Le segnalazioni finiscono in `segnalazioni/AAAA-MM.jsonl`.
+- `segnalazioni/`: deve essere scrivibile dal server. Il suo `.htaccess` blocca l'accesso dal web. Le segnalazioni finiscono in `segnalazioni/AAAA-MM.jsonl.php`.
+
+Funziona sia con Apache sia con nginx. Anche se il server ignora `.htaccess`, i file privati (`.sale.php`, `limiti.php`, `AAAA-MM.jsonl.php`) sono PHP e iniziano con `<?php exit; ?>`: aprirli dal web non mostra nulla. Per leggere le segnalazioni scarica il file via FTP/SSH e ignora la prima riga: ogni riga successiva è un oggetto JSON (per esempio `tail -n +2 2027-01.jsonl.php`).
 
 I file da scaricare vanno nella stessa cartella di `index.html`, con questi nomi:
 

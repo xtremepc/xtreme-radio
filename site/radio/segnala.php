@@ -12,9 +12,14 @@ const MAX_BODY = 4096;
 const RATE_LIMIT = 20;
 const RATE_WINDOW = 3600;
 const FIELDS = [
-    'stationId' => 64, 'stationName' => 200, 'streamUrl' => 2048,
-    'error' => 200, 'appVersion' => 32, 'os' => 100,
+    'stationId' => 100, 'stationName' => 200, 'streamUrl' => 500,
+    'error' => 200, 'appVersion' => 30, 'os' => 100,
 ];
+// Campi che l'app può mandare vuoti (testo mancante).
+const OPTIONAL = ['stationName', 'streamUrl', 'error', 'appVersion', 'os'];
+// I file privati sono PHP che terminano subito: una GET diretta non mostra nulla,
+// anche se il server ignora .htaccess (nginx, AllowOverride off).
+const GUARD = "<?php exit; ?>\n";
 
 function reply(int $status, array $body, array $headers = []): never {
     http_response_code($status);
@@ -45,7 +50,7 @@ if (!is_array($data) || array_is_list($data)) fail(400, 'json');
 $row = [];
 foreach (FIELDS as $name => $max) {
     $v = $data[$name] ?? null;
-    if (!is_string($v) || $v === '' || mb_strlen($v, 'UTF-8') > $max) fail(400, 'field');
+    if (!is_string($v) || ($v === '' && !in_array($name, OPTIONAL, true)) || mb_strlen($v, 'UTF-8') > $max) fail(400, 'field');
     $row[$name] = $v;
 }
 $row['date'] = gmdate('Y-m-d\TH:i:s\Z');
@@ -53,19 +58,29 @@ $row['date'] = gmdate('Y-m-d\TH:i:s\Z');
 $dir = __DIR__ . '/segnalazioni';
 if (!is_dir($dir) || !is_writable($dir)) fail(500, 'storage');
 
-// Sale lato server, creato al primo uso.
-$saltFile = $dir . '/.sale';
-if (!is_file($saltFile)) @file_put_contents($saltFile, bin2hex(random_bytes(32)), LOCK_EX);
-$salt = (string)@file_get_contents($saltFile);
-if (strlen($salt) < 32) fail(500, 'storage');
+// Sale lato server, creato al primo uso (scrittura sotto lock, poi rilettura).
+function readGuarded($fh): string {
+    rewind($fh);
+    $c = (string)stream_get_contents($fh);
+    return str_starts_with($c, GUARD) ? substr($c, strlen(GUARD)) : '';
+}
+$sf = @fopen($dir . '/.sale.php', 'c+');
+if ($sf === false || !flock($sf, LOCK_EX)) fail(500, 'storage');
+$salt = trim(readGuarded($sf));
+if (strlen($salt) < 32) {
+    $salt = bin2hex(random_bytes(32));
+    ftruncate($sf, 0); rewind($sf);
+    fwrite($sf, GUARD . $salt . "\n"); fflush($sf);
+}
+flock($sf, LOCK_UN); fclose($sf);
 $hash = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . $salt);
 
 // Limite per IP (hash): tiene gli orari delle ultime segnalazioni, scarta i vecchi.
-$rateFile = $dir . '/limiti.json';
+$rateFile = $dir . '/limiti.php';
 $fh = @fopen($rateFile, 'c+');
 if ($fh === false || !flock($fh, LOCK_EX)) fail(500, 'storage');
 $now = time();
-$table = json_decode((string)stream_get_contents($fh), true);
+$table = json_decode(readGuarded($fh), true);
 if (!is_array($table)) $table = [];
 foreach ($table as $k => $times) {
     $times = is_array($times) ? array_values(array_filter($times, fn($t) => is_int($t) && $t > $now - RATE_WINDOW)) : [];
@@ -77,14 +92,22 @@ if (count($mine) >= RATE_LIMIT) {
     fail(429, 'rate-limit', ['Retry-After: ' . max(1, $mine[0] + RATE_WINDOW - $now)]);
 }
 
-$file = $dir . '/' . gmdate('Y-m') . '.jsonl';
+$file = $dir . '/' . gmdate('Y-m') . '.jsonl.php';
 $line = json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
-$ok = @file_put_contents($file, $line, FILE_APPEND | LOCK_EX) === strlen($line);
+$ok = false;
+$lf = @fopen($file, 'c+');
+if ($lf !== false && flock($lf, LOCK_EX)) {
+    fseek($lf, 0, SEEK_END);
+    $out = (ftell($lf) === 0 ? GUARD : '') . $line;
+    $ok = fwrite($lf, $out) === strlen($out);
+    fflush($lf); flock($lf, LOCK_UN);
+}
+if ($lf !== false) fclose($lf);
 if ($ok) {
     $mine[] = $now;
     $table[$hash] = $mine;
     ftruncate($fh, 0); rewind($fh);
-    fwrite($fh, json_encode($table));
+    fwrite($fh, GUARD . json_encode($table));
     fflush($fh);
 }
 flock($fh, LOCK_UN); fclose($fh);

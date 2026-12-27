@@ -20,6 +20,16 @@ const freePort = () => new Promise((ok, ko) => {
   s.on('error', ko);
 });
 
+async function startServer() {
+  const d = mkdtempSync(join(tmpdir(), 'xr-site-'));
+  cpSync(SITE, d, { recursive: true });
+  const port = await freePort();
+  const p = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', d], { stdio: 'ignore' });
+  const b = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 50; i++) { try { await fetch(`${b}/version.json`); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+  return { dir: d, base: b, stop: () => { p.kill(); rmSync(d, { recursive: true, force: true }); } };
+}
+
 describe('file del sito', () => {
   it('italiane.json è uguale a data/italiane.json', () => {
     expect(readFileSync(join(SITE, 'italiane.json')).equals(readFileSync(resolve(__dirname, '../../data/italiane.json')))).toBe(true);
@@ -35,8 +45,8 @@ describe.skipIf(!hasPhp)('segnala.php', () => {
     fetch(`${base}/segnala.php`, { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) });
   const lines = () => {
     const d = join(dir, 'segnalazioni');
-    return readdirSync(d).filter((f) => f.endsWith('.jsonl'))
-      .flatMap((f) => readFileSync(join(d, f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)));
+    return readdirSync(d).filter((f) => f.endsWith('.jsonl.php'))
+      .flatMap((f) => readFileSync(join(d, f), 'utf8').split('\n').slice(1).filter(Boolean).map((l) => JSON.parse(l)));
   };
 
   beforeAll(async () => {
@@ -79,7 +89,7 @@ describe.skipIf(!hasPhp)('segnala.php', () => {
     expect(r.status).toBe(200);
     expect(r.headers.get('content-type')).toContain('application/json');
     expect(await r.json()).toEqual({ ok: true });
-    const file = readdirSync(join(dir, 'segnalazioni')).find((f) => /^\d{4}-\d{2}\.jsonl$/.test(f));
+    const file = readdirSync(join(dir, 'segnalazioni')).find((f) => /^\d{4}-\d{2}\.jsonl\.php$/.test(f));
     expect(file).toBeTruthy();
     const rows = lines();
     expect(rows).toHaveLength(1);
@@ -90,13 +100,48 @@ describe.skipIf(!hasPhp)('segnala.php', () => {
     expect(all).not.toContain('127.0.0.1');
   });
 
-  it('oltre 20 segnalazioni in un’ora dallo stesso IP → 429', async () => {
-    const codes = [];
-    for (let i = 0; i < 21; i++) codes.push((await post(payload({ stationId: `it:s${i}` }))).status);
-    // una segnalazione è già stata inviata nel test precedente: la 20ª in totale è l'ultima ammessa
-    expect(codes.filter((c) => c === 200)).toHaveLength(19);
-    expect(codes.slice(-2)).toEqual([429, 429]);
-    expect(lines()).toHaveLength(20);
+  it('oltre 20 segnalazioni in un’ora dallo stesso IP → 429 (server nuovo)', async () => {
+    const f = await startServer();
+    try {
+      const codes = [];
+      for (let i = 0; i < 22; i++) {
+        codes.push((await fetch(`${f.base}/segnala.php`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload({ stationId: `it:s${i}` })) })).status);
+      }
+      expect(codes.filter((c) => c === 200)).toHaveLength(20);
+      expect(codes.slice(-2)).toEqual([429, 429]);
+    } finally { f.stop(); }
+  });
+
+  it('i file privati non mostrano nulla via HTTP (anche senza .htaccess)', async () => {
+    await post(payload({ stationName: 'SEGRETO-NOME' }));
+    const names = readdirSync(join(dir, 'segnalazioni')).filter((n) => n !== '.htaccess');
+    expect(names).toEqual(expect.arrayContaining(['.sale.php', 'limiti.php']));
+    expect(names.some((n) => n.endsWith('.jsonl.php'))).toBe(true);
+    const salt = readFileSync(join(dir, 'segnalazioni', '.sale.php'), 'utf8').split('\n')[1];
+    expect(salt.length).toBeGreaterThanOrEqual(32);
+    for (const n of names) {
+      const r = await fetch(`${base}/segnalazioni/${n}`);
+      const t = await r.text();
+      expect(t).not.toContain(salt);
+      expect(t).not.toContain('SEGRETO-NOME');
+      expect(t).not.toContain('stationId');
+      expect(t).not.toContain('127.0.0.1');
+    }
+  });
+
+  it('accetta il payload esatto di report.js, con valori al massimo e campi vuoti', async () => {
+    const { sendReport } = require('../../src/main/report.js');
+    let sent;
+    await sendReport({
+      fetch: async (url, init) => { sent = init; const r = await fetch(`${base}/segnala.php`, init); return r; },
+      station: { id: 'i'.repeat(150), name: 'n'.repeat(300) }, streamUrl: 'u'.repeat(900),
+      error: 'e'.repeat(300), appVersion: 'v'.repeat(50), os: 'o'.repeat(200),
+    });
+    expect(JSON.parse(sent.body).stationId).toHaveLength(100);
+    await sendReport({
+      fetch: (url, init) => fetch(`${base}/segnala.php`, init),
+      station: { id: 'it:rai1' }, streamUrl: undefined, error: '', appVersion: '0.1.0', os: 'darwin',
+    });
   });
 
   it('cartella non scrivibile → 500 senza avvisi PHP', async () => {
