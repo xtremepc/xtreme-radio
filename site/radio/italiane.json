@@ -1,0 +1,318 @@
+{
+  "revision": 1,
+  "updated": "2026-12-27",
+  "stations": [
+    {
+      "id": "rai-radio1",
+      "name": "Rai Radio 1",
+      "city": "Roma",
+      "genre": {
+        "it": "Notizie e sport",
+        "en": "News and sport"
+      },
+      "color": "#0A5CA8",
+      "streams": [
+        "http://icestreaming.rai.it/1.mp3",
+        "https://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S16355530/Q4zh3NTu28Rx/icecast"
+      ],
+      "rbUuid": "96185693-0601-11e8-ae97-52543be04c81"
+    },
+    {
+      "id": "rai-radio2",
+      "name": "Rai Radio 2",
+      "city": "Roma",
+      "genre": {
+        "it": "Pop e intrattenimento",
+        "en": "Pop and entertainment"
+      },
+      "color": "#F5A400",
+      "streams": [
+        "http://icestreaming.rai.it/2.mp3",
+        "http://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S35942484/yp5F67151K92/icecast"
+      ],
+      "rbUuid": "b52b1a1d-17f4-4be0-ba8c-3160d8ea652c"
+    },
+    {
+      "id": "rai-radio3",
+      "name": "Rai Radio 3",
+      "city": "Roma",
+      "genre": {
+        "it": "Cultura",
+        "en": "Culture"
+      },
+      "color": "#7A1F2B",
+      "streams": [
+        "http://icestreaming.rai.it/3.mp3",
+        "http://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S56630579/yEbkcBtIoSwd/icecast"
+      ],
+      "rbUuid": "9608eb3e-0601-11e8-ae97-52543be04c81"
+    },
+    {
+      "id": "rai-isoradio",
+      "name": "Rai Isoradio",
+      "city": "Roma",
+      "genre": {
+        "it": "Viabilità e notizie",
+        "en": "Traffic and news"
+      },
+      "color": "#1F4E79",
+      "streams": [
+        "http://icestreaming.rai.it/6.mp3",
+        "https://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S3822289/9T4F68Q3TT4m/icecast"
+      ],
+      "rbUuid": "96262c07-0601-11e8-ae97-52543be04c81"
+    },
+    {
+      "id": "rai-radio-classica",
+      "name": "Rai Radio Classica",
+      "city": "Roma",
+      "genre": {
+        "it": "Musica classica",
+        "en": "Classical"
+      },
+      "color": "#4A3A8C",
+      "streams": [
+        "http://icestreaming.rai.it/5.mp3",
+        "https://radiotreclassica-live.akamaized.net/hls/live/2032595/radiotreclassica/radiotreclassica/playlist.m3u8"
+      ],
+      "rbUuid": "0e2e2f4a-c8aa-11e9-8502-52543be04c81"
+    },
+    {
+      "id": "rtl-1025",
+      "name": "RTL 102.5",
+      "city": "Cernusco sul Naviglio",
+      "genre": {
+        "it": "Pop e notizie",
+        "en": "Pop and news"
+      },
+      "color": "#D2232A",
+      "streams": [
+        "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S97044836/tbbP8T1ZRPBL/playlist_audio.m3u8",
+        "https://streamingv2.shoutcast.com/rtl-1025"
+      ],
+      "rbUuid": "b16ad874-7085-47b9-841c-a2fc551c1d65"
+    },
+    {
+      "id": "radio-deejay",
+      "name": "Radio Deejay",
+      "city": "Milano",
+      "genre": {
+        "it": "Pop e dance",
+        "en": "Pop and dance"
+      },
+      "color": "#1C1D1F",
+      "streams": [
+        "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/master_ma.m3u8",
+        "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/play1.m3u8"
+      ],
+      "rbUuid": "05651513-e7a1-4ddc-a50d-4cfc6e06d311"
+    },
+    {
+      "id": "radio-105",
+      "name": "Radio 105",
+      "city": "Milano",
+      "genre": {
+        "it": "Pop e hit",
+        "en": "Pop and hits"
+      },
+      "color": "#E30613",
+      "streams": [
+        "https://icecast.unitedradio.it/Radio105.mp3"
+      ],
+      "rbUuid": "77601de4-40ed-11ea-a9fa-52543be04c81"
+    },
+    {
+      "id": "rds",
+      "name": "RDS",
+      "city": "Roma",
+      "genre": {
+        "it": "Grandi successi",
+        "en": "Greatest hits"
+      },
+      "color": "#E4002B",
+      "streams": [
+        "https://stream.rds.radio/audio/rds.stream_aac/playlist.m3u8",
+        "https://stream.rcs.revma.com/x3ab37sgn7uvv"
+      ],
+      "rbUuid": "3bbd0c70-fb75-416d-8e80-babeff39904c"
+    },
+    {
+      "id": "radio-italia",
+      "name": "Radio Italia",
+      "city": "Milano",
+      "genre": {
+        "it": "Solo musica italiana",
+        "en": "Italian music only"
+      },
+      "color": "#0057B8",
+      "streams": [
+        "https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/master.m3u8",
+        "https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/stream01/streamPlaylist.m3u8"
+      ],
+      "rbUuid": "f4a651c0-6ba6-4845-838f-095aff86a67e"
+    },
+    {
+      "id": "virgin-radio",
+      "name": "Virgin Radio",
+      "city": "Milano",
+      "genre": {
+        "it": "Rock",
+        "en": "Rock"
+      },
+      "color": "#C8102E",
+      "streams": [
+        "https://icy.unitedradio.it/Virgin.mp3"
+      ],
+      "rbUuid": "6623c04a-8c8d-4ef7-aa6a-d14361fbb0be"
+    },
+    {
+      "id": "radio-kiss-kiss",
+      "name": "Radio Kiss Kiss",
+      "city": "Napoli",
+      "genre": {
+        "it": "Pop e hit",
+        "en": "Pop and hits"
+      },
+      "color": "#E6007E",
+      "streams": [
+        "http://wma08.fluidstream.net:4610/"
+      ],
+      "rbUuid": "961756e4-0601-11e8-ae97-52543be04c81"
+    },
+    {
+      "id": "m2o",
+      "name": "m2o",
+      "city": "Milano",
+      "genre": {
+        "it": "Dance",
+        "en": "Dance"
+      },
+      "color": "#6B2E7A",
+      "streams": [
+        "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8",
+        "https://streamcdnb3-4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/play1.m3u8"
+      ],
+      "rbUuid": "484e2020-8858-4509-aa1a-cc156f0c4d2f"
+    },
+    {
+      "id": "radio-capital",
+      "name": "Radio Capital",
+      "city": "Roma",
+      "genre": {
+        "it": "Classic rock",
+        "en": "Classic rock"
+      },
+      "color": "#0F5F62",
+      "streams": [
+        "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiocapital/radiocapital/master_ma.m3u8",
+        "https://nmcdn-4c4b867c89244861ac216426883d1ad0.msvdn.net/icecastRelay/S27527655/PgDUwbWSoFKn/icecast"
+      ],
+      "rbUuid": "044acc55-255b-4382-af22-ccf28445bb3e"
+    },
+    {
+      "id": "r101",
+      "name": "R101",
+      "city": "Milano",
+      "genre": {
+        "it": "Pop e hit",
+        "en": "Pop and hits"
+      },
+      "color": "#00A1DE",
+      "streams": [
+        "http://icecast.unitedradio.it/r101",
+        "http://icecast.unitedradio.it/r101_mp3"
+      ],
+      "rbUuid": "960beb61-0601-11e8-ae97-52543be04c81"
+    },
+    {
+      "id": "radio-24",
+      "name": "Radio 24",
+      "city": "Milano",
+      "genre": {
+        "it": "Notizie",
+        "en": "News"
+      },
+      "color": "#0B3D91",
+      "streams": [
+        "http://shoutcast2.radio24.it:8000/;",
+        "http://shoutcast2.radio24.it:8000/stream.nsv"
+      ],
+      "rbUuid": "986c5985-41d7-11ea-a95e-52543be04c81"
+    },
+    {
+      "id": "radio-monte-carlo",
+      "name": "Radio Monte Carlo",
+      "city": "Milano",
+      "genre": {
+        "it": "Musica e stile",
+        "en": "Music and lifestyle"
+      },
+      "color": "#8A4B12",
+      "streams": [
+        "http://icecast.unitedradio.it/RMC.mp3",
+        "https://icy.unitedradio.it/RMC.aac",
+        "http://edge.radiomontecarlo.net/RMC.mp3"
+      ],
+      "rbUuid": "60325805-3664-41d9-9d6d-a5f4748eeacc"
+    },
+    {
+      "id": "radiofreccia",
+      "name": "Radiofreccia",
+      "city": "Milano",
+      "genre": {
+        "it": "Rock",
+        "en": "Rock"
+      },
+      "color": "#FFC400",
+      "streams": [
+        "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S3160845/0tuSetc8UFkF/playlist_audio.m3u8",
+        "https://streamingv2.shoutcast.com/radiofreccia"
+      ],
+      "rbUuid": "b25710a3-fb1b-4aa7-ba81-142ee6f5bea9"
+    },
+    {
+      "id": "radio-zeta",
+      "name": "Radio Zeta",
+      "city": "Milano",
+      "genre": {
+        "it": "Hit giovani",
+        "en": "Youth hits"
+      },
+      "color": "#8C2F5A",
+      "streams": [
+        "https://streamingv2.shoutcast.com/radio-zeta_48.aac"
+      ],
+      "rbUuid": "a6732a49-cd93-4211-8d2a-2f502ae57d91"
+    },
+    {
+      "id": "radio-radicale",
+      "name": "Radio Radicale",
+      "city": "Roma",
+      "genre": {
+        "it": "Politica e attualità",
+        "en": "Politics and current affairs"
+      },
+      "color": "#2E6B3A",
+      "streams": [
+        "http://live.radioradicale.it/live.mp3"
+      ],
+      "rbUuid": "96242832-0601-11e8-ae97-52543be04c81"
+    },
+    {
+      "id": "radio-maria",
+      "name": "Radio Maria",
+      "city": "Erba",
+      "genre": {
+        "it": "Religione",
+        "en": "Religion"
+      },
+      "color": "#1F6FB5",
+      "streams": [
+        "http://dreamsiteradiocp.com:8092/;",
+        "http://dreamsiteradiocp2.com:8016/stream",
+        "https://dreamsiteradiocp4.com/proxy/rmitaliamontecarlo?mp=/stream"
+      ],
+      "rbUuid": "9617fe3b-0601-11e8-ae97-52543be04c81"
+    }
+  ]
+}
