@@ -12,5 +12,12 @@ contextBridge.exposeInMainWorld('xr', {
   app: {
     info: () => call('app:info'),
   },
+  rb: {
+    search: (q) => call('rb:search', q),
+    tags: (limit) => call('rb:tags', limit),
+    countries: () => call('rb:countries'),
+    byUuid: (uuid) => call('rb:byUuid', uuid),
+    click: (uuid) => call('rb:click', uuid),
+  },
   openExternal: (url) => call('openExternal', url),
 });

@@ -1,0 +1,139 @@
+import { describe, it, expect } from 'vitest';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { createRadioBrowser, normalizeRbStation, colorFor, RadioBrowserUnavailable } = require('../../src/main/radiobrowser.js');
+
+const json = (data, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => data });
+
+function fakeFetch(routes) {
+  const calls = [];
+  const fn = async (url, opts) => {
+    calls.push({ url: String(url), opts });
+    for (const [prefix, handler] of routes) {
+      if (String(url).startsWith(prefix)) return handler(String(url));
+    }
+    throw new Error('no route ' + url);
+  };
+  fn.calls = calls;
+  return fn;
+}
+const SERVERS = 'https://all.api.radio-browser.info/json/servers';
+const serversRoute = [SERVERS, () => json([{ name: 'de1.api.radio-browser.info' }, { name: 'de1.api.radio-browser.info' }, { name: 'fi1.api.radio-browser.info' }])];
+
+describe('radiobrowser', () => {
+  it('search usa i parametri e lo User-Agent', async () => {
+    const f = fakeFetch([serversRoute, ['https://', () => json([{ stationuuid: 'u1', name: 'A', url: 'x' }])]]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'XtremeRadio/0.1.0', random: () => 0 });
+    const res = await rb.search({ name: 'rtl', countryCode: 'IT', tag: 'pop', language: 'italian', offset: 5, limit: 20 });
+    expect(res[0].id).toBe('rb:u1');
+    const call = f.calls.find((c) => c.url.includes('/json/stations/search'));
+    const u = new URL(call.url);
+    expect(u.searchParams.get('hidebroken')).toBe('true');
+    expect(u.searchParams.get('order')).toBe('clickcount');
+    expect(u.searchParams.get('reverse')).toBe('true');
+    expect(u.searchParams.get('name')).toBe('rtl');
+    expect(u.searchParams.get('countrycode')).toBe('IT');
+    expect(u.searchParams.get('tag')).toBe('pop');
+    expect(u.searchParams.get('language')).toBe('italian');
+    expect(u.searchParams.get('offset')).toBe('5');
+    expect(u.searchParams.get('limit')).toBe('20');
+    expect(call.opts.headers['User-Agent']).toBe('XtremeRadio/0.1.0');
+  });
+
+  it('default offset 0 e limit 60, niente parametri vuoti', async () => {
+    const f = fakeFetch([serversRoute, ['https://', () => json([])]]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x' });
+    await rb.search({});
+    const u = new URL(f.calls.find((c) => c.url.includes('/stations/search')).url);
+    expect(u.searchParams.get('offset')).toBe('0');
+    expect(u.searchParams.get('limit')).toBe('60');
+    expect(u.searchParams.has('name')).toBe(false);
+    expect(u.searchParams.has('tag')).toBe(false);
+  });
+
+  it('elenco server senza doppioni; se manca usa i fallback', async () => {
+    const seen = new Set();
+    const f = fakeFetch([serversRoute, ['https://', (url) => { seen.add(new URL(url).host); return json([]); }]]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x' });
+    expect(await rb.servers()).toHaveLength(2);
+
+    const f2 = fakeFetch([[SERVERS, () => { throw new Error('down'); }]]);
+    const rb2 = createRadioBrowser({ fetch: f2, userAgent: 'x' });
+    expect((await rb2.servers()).sort()).toEqual(['de1.api.radio-browser.info', 'fi1.api.radio-browser.info']);
+  });
+
+  it('primo server in errore: riprova sul successivo', async () => {
+    const f = fakeFetch([
+      serversRoute,
+      ['https://de1.', () => { throw new Error('boom'); }],
+      ['https://fi1.', () => json([{ stationuuid: 'u2', name: 'B', url: 'y' }])],
+    ]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x' });
+    const res = await rb.search({ name: 'b' });
+    expect(res[0].rbUuid).toBe('u2');
+  });
+
+  it('risposta non ok conta come errore', async () => {
+    const f = fakeFetch([
+      serversRoute,
+      ['https://de1.', () => json({}, false)],
+      ['https://fi1.', () => json([])],
+    ]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x' });
+    await expect(rb.search({})).resolves.toEqual([]);
+  });
+
+  it('tutti i server in errore: RadioBrowserUnavailable', async () => {
+    const f = fakeFetch([serversRoute, ['https://', () => { throw new Error('boom'); }]]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x' });
+    const err = await rb.search({}).catch((e) => e);
+    expect(err).toBeInstanceOf(RadioBrowserUnavailable);
+    expect(err.code).toBe('RB_UNAVAILABLE');
+    expect(err.name).toBe('RadioBrowserUnavailable');
+  });
+
+  it('tags, countries, byUuid, click', async () => {
+    const f = fakeFetch([
+      serversRoute,
+      ['https://de1.api.radio-browser.info/json/tags', () => json([{ name: 'pop', stationcount: 9 }])],
+      ['https://de1.api.radio-browser.info/json/countries', () => json([{ name: 'Italy', iso_3166_1: 'IT', stationcount: 4 }])],
+      ['https://de1.api.radio-browser.info/json/stations/byuuid', () => json([{ stationuuid: 'u3', name: 'C', url: 'z' }])],
+      ['https://de1.api.radio-browser.info/json/url/', () => json({ ok: true })],
+    ]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x', random: () => 0.99 });
+    // con random alto l'ordine può variare: forziamo un solo server noto
+    expect(await rb.tags(10)).toEqual([{ name: 'pop', count: 9 }]);
+    expect(await rb.countries()).toEqual([{ code: 'IT', name: 'Italy', count: 4 }]);
+    expect((await rb.byUuid('u3')).id).toBe('rb:u3');
+    await rb.click('u3');
+    const tagUrl = new URL(f.calls.find((c) => c.url.includes('/json/tags')).url);
+    expect(tagUrl.searchParams.get('limit')).toBe('10');
+    expect(tagUrl.searchParams.get('order')).toBe('stationcount');
+    expect(f.calls.some((c) => c.url.endsWith('/json/url/u3'))).toBe(true);
+  });
+
+  it('byUuid restituisce null se assente; click ignora gli errori', async () => {
+    const f = fakeFetch([serversRoute, ['https://', (u) => (u.includes('/url/') ? (() => { throw new Error('x'); })() : json([]))]]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x' });
+    expect(await rb.byUuid('nope')).toBeNull();
+    await expect(rb.click('nope')).resolves.toBeUndefined();
+  });
+});
+
+describe('normalizeRbStation', () => {
+  it('normalizza i campi', () => {
+    const s = normalizeRbStation({ stationuuid: 'b16a', name: ' RTL 102.5 ', url: 'u', url_resolved: 'r', favicon: 'f', state: 'Bologna', country: 'Italy', countrycode: 'IT', tags: 'pop,hits' });
+    expect(s).toMatchObject({ id: 'rb:b16a', name: 'RTL 102.5', city: 'Bologna', country: 'Italy', countryCode: 'IT', streams: ['r', 'u'], genre: 'pop', favicon: 'f', rbUuid: 'b16a', source: 'rb' });
+    expect(s.color).toBe(colorFor('RTL 102.5'));
+  });
+  it('streams senza doppioni né vuoti', () => {
+    expect(normalizeRbStation({ stationuuid: 'a', name: 'n', url: 'u', url_resolved: 'u' }).streams).toEqual(['u']);
+    expect(normalizeRbStation({ stationuuid: 'a', name: 'n', url: 'u', url_resolved: '' }).streams).toEqual(['u']);
+  });
+  it('colorFor è stabile e usa una tavolozza di 8', () => {
+    expect(colorFor('x')).toBe(colorFor('x'));
+    const set = new Set(Array.from({ length: 200 }, (_, i) => colorFor('n' + i)));
+    expect(set.size).toBeLessThanOrEqual(8);
+    expect(set.size).toBeGreaterThan(3);
+  });
+});

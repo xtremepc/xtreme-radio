@@ -1,6 +1,7 @@
 const path = require('node:path');
 const { app, ipcMain, shell } = require('electron');
 const { createStore } = require('./store');
+const { createRadioBrowser } = require('./radiobrowser');
 
 // Lega ogni funzione al canale `xr:<nome>`.
 function registerIpc(handlers) {
@@ -19,7 +20,22 @@ function isHttps(url) {
 
 function registerAppIpc() {
   const store = createStore(path.join(app.getPath('userData'), 'prefs.json'));
+  const rb = createRadioBrowser({ userAgent: `XtremeRadio/${app.getVersion()}` });
+  // L'errore perde la classe passando da IPC: il codice resta nel messaggio.
+  const rbCall = (fn) => async (...args) => {
+    try {
+      return await fn(...args);
+    } catch (err) {
+      if (err && err.code === 'RB_UNAVAILABLE') throw new Error('RB_UNAVAILABLE');
+      throw err;
+    }
+  };
   registerIpc({
+    'rb:search': rbCall((q) => rb.search(q && typeof q === 'object' ? q : {})),
+    'rb:tags': rbCall((limit) => rb.tags(limit)),
+    'rb:countries': rbCall(() => rb.countries()),
+    'rb:byUuid': rbCall((uuid) => rb.byUuid(String(uuid))),
+    'rb:click': (uuid) => rb.click(String(uuid)),
     'store:get': () => store.get(),
     'store:set': (patch) => store.set(patch && typeof patch === 'object' ? patch : {}),
     'app:info': () => ({ version: app.getVersion(), locale: app.getLocale() }),
