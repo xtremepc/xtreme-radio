@@ -133,3 +133,24 @@ test('in inglese la scheda diventa Italy', async () => {
   await expect(page.locator('#tab-italy')).toHaveText('Italy');
   await expect(page.locator('#grid .tile')).toHaveCount(21);
 });
+
+// Ultimo test: dopo una navigazione bloccata Playwright resta in attesa che "finisca".
+test('la pagina non apre finestre né cambia indirizzo', async () => {
+  // I link https vanno al browser di sistema: qui si registrano invece di aprirli.
+  await app.evaluate(({ shell }) => {
+    globalThis.__xrOpened = [];
+    shell.openExternal = async (url) => { globalThis.__xrOpened.push(url); };
+  });
+  const before = page.url();
+  expect(before).toMatch(/^file:\/\/.*\/index\.html$/);
+  const opened = await page.evaluate(() => window.open('https://example.com/') === null);
+  expect(opened).toBe(true);
+  await page.evaluate(() => window.open('file:///etc/hosts'));
+  await page.evaluate(() => { location.href = 'https://example.com/'; });
+  await page.evaluate(() => { location.href = 'file:///etc/hosts'; });
+  await page.waitForTimeout(500);
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1);
+  expect(page.url()).toBe(before);
+  expect(await page.evaluate(() => typeof window.xr)).toBe('object');
+  expect(await app.evaluate(() => globalThis.__xrOpened)).toEqual(['https://example.com/']);
+});
