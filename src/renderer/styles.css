@@ -15,7 +15,7 @@
   --ink: #1C1D1F;
   --grey: #55595F;
   --signal: #FF5B1F;
-  --muted: #6E737A;
+  --muted: #5F646A; /* testo secondario: almeno 4,5:1 sul pannello */
   --rail: #B4B8BD;
   --pad: 24px;
   color-scheme: light;
@@ -105,7 +105,7 @@ svg { display: block; }
   outline: none;
   user-select: text;
 }
-.search input::placeholder { color: #7A7F86; }
+.search input::placeholder { color: var(--muted); }
 .search input::-webkit-search-cancel-button { cursor: pointer; }
 
 .icon-button {
@@ -277,6 +277,9 @@ svg { display: block; }
   overflow-y: auto;
   padding: 18px var(--pad) 20px;
   scrollbar-gutter: stable;
+  /* Quando il fuoco da tastiera fa scorrere, la tessera si ferma fuori dalla sfumatura
+     (14px) con tutto l'anello (fino a 4px oltre il bordo). */
+  scroll-padding-block: 18px 20px;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
 }
 .grid::-webkit-scrollbar { width: 10px; }
@@ -338,7 +341,7 @@ svg { display: block; }
 }
 .tile-art img.loaded { opacity: 1; }
 .tile-name { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile-city { display: block; color: #7A7F86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-city { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .tile-fav {
   position: absolute;
