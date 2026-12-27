@@ -7,21 +7,25 @@
     "build": "node esbuild.config.mjs",
     "start": "npm run build && electron .",
     "test": "vitest run",
-    "check-streams": "node scripts/check-streams.mjs"
+    "check-streams": "node scripts/check-streams.mjs",
+    "test:e2e": "npm run build && playwright test",
+    "icon": "node scripts/make-icon.mjs",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "dist:win": "npm run build && electron-builder --win --publish never"
   },
   "license": "UNLICENSED",
   "description": "Xtreme Radio",
   "devDependencies": {
     "@playwright/test": "1.66.1",
+    "@resvg/resvg-js": "2.6.2",
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
+    "hls.js": "1.7.5",
     "jsdom": "29.1.1",
     "vitest": "5.1.2"
   },
-  "dependencies": {
-    "hls.js": "1.7.5"
-  },
   "productName": "Xtreme Radio",
-  "private": true
+  "private": true,
+  "author": "XtremePC"
 }

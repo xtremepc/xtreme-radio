@@ -7,6 +7,7 @@ const { withCors } = require('./cors');
 
 app.setPath('userData', resolveDataDir({
   platform: process.platform,
+  isPackaged: app.isPackaged,
   env: process.env,
   execPath: process.execPath,
   defaultUserData: app.getPath('userData'),

@@ -25,7 +25,10 @@ function isHttps(url) {
 
 function registerAppIpc() {
   const store = createStore(path.join(app.getPath('userData'), 'prefs.json'));
-  const rb = createRadioBrowser({ userAgent: `XtremeRadio/${app.getVersion()}` });
+  // Variabili solo per i test: XR_OFFLINE=1 niente rete verso il sito, XR_RB_SERVERS server Radio Browser fissi.
+  const offline = process.env.XR_OFFLINE === '1';
+  const rbServers = (process.env.XR_RB_SERVERS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const rb = createRadioBrowser({ userAgent: `XtremeRadio/${app.getVersion()}`, servers: rbServers });
   // L'errore perde la classe passando da IPC: il codice resta nel messaggio.
   const rbCall = (fn) => async (...args) => {
     try {
@@ -54,6 +57,7 @@ function registerAppIpc() {
       cachePath: path.join(app.getPath('userData'), 'italiane-cache.json'),
       // La lingua scelta nelle impostazioni vince su quella del sistema.
       locale: lang === 'it' || lang === 'en' ? lang : app.getLocale(),
+      offline,
     }),
     'update:check': async () => {
       const { lastUpdateCheck } = store.get();
@@ -63,6 +67,7 @@ function registerAppIpc() {
         lastCheck: lastUpdateCheck,
         now: Date.now(),
         onChecked: () => store.set({ lastUpdateCheck: Date.now() }),
+        offline,
       });
     },
     // Il sistema operativo lo decide il processo principale, non la pagina.

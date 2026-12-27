@@ -137,3 +137,18 @@ describe('normalizeRbStation', () => {
     expect(set.size).toBeGreaterThan(3);
   });
 });
+
+describe('radiobrowser con server fissi', () => {
+  it('usa gli indirizzi dati così come sono, senza chiedere l\'elenco dei server', async () => {
+    const f = fakeFetch([['http://127.0.0.1:9', () => json([{ name: 'pop', stationcount: 3 }])]]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'XtremeRadio/0.1.0', servers: ['http://127.0.0.1:9'] });
+    expect(await rb.tags(5)).toEqual([{ name: 'pop', count: 3 }]);
+    expect(f.calls.map((c) => c.url)).toEqual(['http://127.0.0.1:9/json/tags?order=stationcount&reverse=true&hidebroken=true&limit=5']);
+  });
+  it('server fisso irraggiungibile → RB_UNAVAILABLE', async () => {
+    const f = fakeFetch([]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'XtremeRadio/0.1.0', servers: ['http://127.0.0.1:9'] });
+    await expect(rb.tags(5)).rejects.toMatchObject({ code: 'RB_UNAVAILABLE' });
+    expect(f.calls.some((c) => c.url.includes('all.api'))).toBe(false);
+  });
+});

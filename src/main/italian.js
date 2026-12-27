@@ -81,17 +81,20 @@ function toStation(s, lang) {
   };
 }
 
+// offline (XR_OFFLINE=1, test di fumo): solo il file incluso, senza rete né cache.
 async function loadItalian({
-  bundledPath, cachePath, remoteUrl = REMOTE_URL, fetch: doFetch = globalThis.fetch, locale = 'it',
+  bundledPath, cachePath, remoteUrl = REMOTE_URL, fetch: doFetch = globalThis.fetch, locale = 'it', offline = false,
 }) {
   const lang = String(locale).toLowerCase().startsWith('it') ? 'it' : 'en';
   let best = readJson(bundledPath);
-  const cached = readJson(cachePath);
-  if (cached && (!best || cached.revision > best.revision)) best = cached;
-  const remote = await fetchRemote(remoteUrl, doFetch);
-  if (remote && (!best || remote.revision > best.revision)) {
-    best = remote;
-    saveCache(cachePath, remote);
+  if (!offline) {
+    const cached = readJson(cachePath);
+    if (cached && (!best || cached.revision > best.revision)) best = cached;
+    const remote = await fetchRemote(remoteUrl, doFetch);
+    if (remote && (!best || remote.revision > best.revision)) {
+      best = remote;
+      saveCache(cachePath, remote);
+    }
   }
   if (!best) throw new Error('ITALIAN_UNAVAILABLE');
   return { revision: best.revision, stations: best.stations.map((s) => toStation(s, lang)) };

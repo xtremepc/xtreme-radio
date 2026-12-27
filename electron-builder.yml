@@ -1,0 +1,41 @@
+appId: it.xtremepc.radio
+productName: Xtreme Radio
+copyright: Copyright © 2026 XtremePC
+
+directories:
+  output: release
+  buildResources: build
+
+# main resta CommonJS non impacchettato (src/main), preload e pagina sono in dist/,
+# l'elenco delle radio italiane incluse è in data/. Niente test, script o documenti.
+files:
+  - dist/**
+  - src/main/**
+  - data/**
+  - package.json
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.music
+  icon: build/icon.png
+  # Nessun certificato: firma ad hoc ("-"). Senza firma (null) il pacchetto non supera
+  # codesign --verify e macOS lo dichiara "danneggiato" dopo il download.
+  identity: "-"
+  hardenedRuntime: false
+
+dmg:
+  artifactName: Xtreme-Radio-${version}-mac-${arch}.${ext}
+
+win:
+  target:
+    - target: zip
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: build/icon.png
+  artifactName: Xtreme-Radio-${version}-win-x64.${ext}
+
+portable:
+  artifactName: Xtreme-Radio-${version}-win-x64-portable.exe

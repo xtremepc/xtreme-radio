@@ -16,10 +16,14 @@ function isWritable(dir) {
   }
 }
 
-// Windows: cartella dati accanto all'exe (portable singolo: accanto all'exe originale).
-// Se non scrivibile, o su Mac: cartella dati standard dell'app.
-function resolveDataDir({ platform, env, execPath, defaultUserData, isWritable: canWrite = isWritable }) {
-  if (platform !== 'win32') return defaultUserData;
+// XR_USER_DATA (solo per i test) vince su tutto.
+// Windows impacchettato: cartella dati accanto all'exe (portable singolo: accanto all'exe originale).
+// Se non scrivibile, in sviluppo o su Mac: cartella dati standard dell'app.
+function resolveDataDir({
+  platform, isPackaged, env, execPath, defaultUserData, isWritable: canWrite = isWritable,
+}) {
+  if (env.XR_USER_DATA) return env.XR_USER_DATA;
+  if (platform !== 'win32' || !isPackaged) return defaultUserData;
   const p = path.win32;
   const base = env.PORTABLE_EXECUTABLE_DIR || p.dirname(execPath);
   const dir = p.join(base, DATA_DIR_NAME);

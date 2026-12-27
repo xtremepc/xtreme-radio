@@ -1,0 +1,51 @@
+name: Verifica stream italiani
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Lo script usa solo Node e src/main: non serve npm ci.
+      - name: Verifica
+        id: check
+        run: |
+          set +e
+          npm run --silent check-streams > risultato.txt 2>&1
+          code=$?
+          cat risultato.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Apri o aggiorna la issue
+        if: steps.check.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: 'Radio italiane: stream da sistemare'
+        run: |
+          {
+            echo "Verifica del $(date -u '+%Y-%m-%d %H:%M') UTC ([log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))."
+            echo
+            echo '```'
+            cat risultato.txt
+            echo '```'
+          } > corpo.md
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq ".[] | select(.title == env.TITLE) | .number" | head -n 1)
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file corpo.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file corpo.md
+          fi
+      - name: Segna il job come fallito
+        if: steps.check.outputs.code != '0'
+        run: exit 1

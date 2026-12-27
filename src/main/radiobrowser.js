@@ -42,9 +42,12 @@ function normalizeRbStation(raw) {
   };
 }
 
-function createRadioBrowser({ fetch: fetchFn = globalThis.fetch, userAgent, fallbackServers = FALLBACK_SERVERS, random = Math.random } = {}) {
+// servers: elenco fisso di indirizzi (es. 'http://127.0.0.1:9' nei test); senza, si chiede a all.api.
+function createRadioBrowser({
+  fetch: fetchFn = globalThis.fetch, userAgent, fallbackServers = FALLBACK_SERVERS, random = Math.random, servers: fixed = null,
+} = {}) {
   const headers = { 'User-Agent': userAgent };
-  let serverList = null;
+  let serverList = fixed && fixed.length ? [...fixed] : null;
 
   const request = (url) => fetchFn(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
 
@@ -71,7 +74,8 @@ function createRadioBrowser({ fetch: fetchFn = globalThis.fetch, userAgent, fall
     const qs = params ? `?${new URLSearchParams(params)}` : '';
     for (const host of order) {
       try {
-        const res = await request(`https://${host}${path}${qs}`);
+        const base = host.includes('://') ? host : `https://${host}`;
+        const res = await request(`${base}${path}${qs}`);
         if (!res.ok) continue;
         return await res.json();
       } catch {

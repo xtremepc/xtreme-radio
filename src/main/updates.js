@@ -23,10 +23,12 @@ function isNewer(remote, local) {
 
 // null = niente da dire (controllato da poco, offline o risposta non valida).
 // onChecked scatta solo dopo una risposta valida: così un errore non "consuma" il giorno.
+// offline (XR_OFFLINE=1, test di fumo): nessuna richiesta.
 async function checkUpdate({
   fetch: doFetch = globalThis.fetch, currentVersion, lastCheck = 0, now = Date.now(), onChecked, url = VERSION_URL,
+  offline = false,
 }) {
-  if (now - lastCheck < DAY_MS) return null;
+  if (offline || now - lastCheck < DAY_MS) return null;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {

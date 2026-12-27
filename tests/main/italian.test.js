@@ -84,3 +84,14 @@ describe('loadItalian', () => {
     expect(r.stations[0].color).toMatch(/^#[0-9A-Fa-f]{6}$/);
   });
 });
+
+describe('loadItalian offline', () => {
+  it('offline: solo il file incluso, niente rete e niente cache', async () => {
+    fs.writeFileSync(cachePath, JSON.stringify(doc(50, [st({ id: 'cache', name: 'Cache' })])));
+    const fetch = remote(doc(99, [st({ id: 'remota', name: 'Remota' })]));
+    const res = await loadItalian({ bundledPath, cachePath, remoteUrl: 'https://r.example/i.json', fetch, offline: true });
+    expect(res.revision).toBe(5);
+    expect(res.stations.map((s) => s.id)).toEqual(['it:rai1']);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

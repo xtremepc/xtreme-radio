@@ -59,3 +59,13 @@ describe('checkUpdate', () => {
     expect(onChecked).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('checkUpdate offline', () => {
+  it('offline: null senza alcuna richiesta e senza segnare il controllo', async () => {
+    const fetch = reply({ version: '9.9.9' });
+    const onChecked = vi.fn();
+    expect(await run(fetch, { offline: true, onChecked })).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(onChecked).not.toHaveBeenCalled();
+  });
+});
