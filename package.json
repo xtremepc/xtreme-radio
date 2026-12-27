@@ -1,0 +1,26 @@
+{
+  "name": "xtreme-radio",
+  "version": "0.1.0",
+  "main": "src/main/main.js",
+  "scripts": {
+    "build:renderer": "node esbuild.config.mjs",
+    "build": "node esbuild.config.mjs",
+    "start": "npm run build && electron .",
+    "test": "vitest run"
+  },
+  "license": "UNLICENSED",
+  "description": "Xtreme Radio",
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "jsdom": "29.1.1",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "hls.js": "1.7.5"
+  },
+  "productName": "Xtreme Radio",
+  "private": true
+}
