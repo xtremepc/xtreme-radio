@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src *; img-src * data:; connect-src *; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src * blob:; img-src * data:; connect-src *; style-src 'self' 'unsafe-inline'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Xtreme Radio</title>
   <link rel="stylesheet" href="styles.css">
@@ -29,6 +29,7 @@
     <section class="now" aria-live="polite">
       <h1 id="now-name" class="now-name"></h1>
       <p id="now-meta" class="now-meta"><b class="now-status"></b><span class="now-detail"></span></p>
+      <button id="report" type="button" class="report" hidden data-i18n="now.report"></button>
       <div id="onair" class="onair" data-state="off"><i aria-hidden="true"></i><span class="onair-text"></span></div>
     </section>
 

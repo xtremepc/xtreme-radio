@@ -1,12 +1,15 @@
-// Xtreme Radio: avvio della pagina, schede, ricerca e griglia.
+// Xtreme Radio: avvio della pagina, schede, ricerca, griglia e lettore.
+import Hls from 'hls.js';
 import { createI18n, pickLanguage, translateDom } from './i18n.js';
 import { renderGrid, filterStations } from './views/grid.js';
+import { createPlayer } from './player.js';
 import it from './locales/it.json';
 import en from './locales/en.json';
 
 const { xr } = window;
 const $ = (id) => document.getElementById(id);
 const DIAL_LABELS = 7;
+const MAX_RECENTS = 30;
 
 const state = {
   tab: 'italy',
@@ -15,10 +18,13 @@ const state = {
   italianFailed: false,
   current: null,
   favorites: [],
+  recents: [],
+  playback: { state: 'idle', station: null },
 };
 
 let t = (key) => key;
 let grid = null;
+let player = null;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -27,22 +33,27 @@ function el(tag, className, text) {
   return node;
 }
 
-// Area "in onda": nome grande, stato, città e genere.
-function showStation(station) {
+const STATUS_KEYS = { idle: 'now.tuned', loading: 'now.loading', playing: 'now.live', error: 'now.error' };
+
+// Area "in onda": nome grande, stato, città e genere; in errore il motivo.
+function showStation(station, playback = 'idle') {
   const name = $('now-name');
   const status = document.querySelector('#now-meta .now-status');
   const detail = document.querySelector('#now-meta .now-detail');
+  const report = $('report');
   if (!station) {
     name.textContent = t('now.idle');
     status.textContent = '';
     detail.textContent = t('now.idleHint');
   } else {
     name.textContent = station.name;
-    status.textContent = t('now.tuned');
-    detail.textContent = station.genre
-      ? t('now.meta', { city: station.city, genre: station.genre })
-      : t('now.city', { city: station.city });
+    status.textContent = t(STATUS_KEYS[playback]);
+    if (playback === 'error') detail.textContent = t('now.errorHint');
+    else if (station.genre) detail.textContent = t('now.meta', { city: station.city, genre: station.genre });
+    else detail.textContent = t('now.city', { city: station.city });
   }
+  report.hidden = !(station && playback === 'error' && station.source === 'it');
+  if (!report.hidden) report.setAttribute('aria-label', t('now.reportLabel', { name: station.name }));
   name.title = name.textContent;
 }
 
@@ -62,14 +73,15 @@ function renderDial(stations) {
     needle.hidden = true;
     return;
   }
-  const index = Math.max(0, stations.findIndex((s) => s.id === state.current?.id));
+  const found = stations.findIndex((s) => s.id === state.current?.id);
+  const index = Math.max(0, found);
   const count = Math.min(DIAL_LABELS, stations.length);
   const start = Math.min(Math.max(0, index - Math.floor(count / 2)), stations.length - count);
   stations.slice(start, start + count).forEach((s, i) => {
-    const label = el('span', start + i === index && state.current ? 'on' : '', s.name);
+    const label = el('span', start + i === found ? 'on' : '', s.name);
     labels.append(label);
   });
-  needle.hidden = false;
+  needle.hidden = found < 0; // la stazione attiva può non essere in questo elenco
   needle.parentElement.style.setProperty('--needle', `${((index - start + 0.5) / count) * 100}%`);
 }
 
@@ -88,9 +100,71 @@ async function toggleFavorite(station) {
 
 function play(station) {
   state.current = station;
-  showStation(station);
   grid?.setCurrent(station.id);
   renderDial(visibleStations());
+  player.play(station);
+  state.recents = [station, ...state.recents.filter((s) => s.id !== station.id)].slice(0, MAX_RECENTS);
+  xr.store.set({ lastStation: station, recents: state.recents }).catch(() => {});
+}
+
+// Il Task 10 collega qui l'invio della segnalazione di una radio italiana che non va.
+function onReport(_station, _error) {}
+
+function onPlayerState(playback) {
+  state.playback = playback;
+  const { state: now, station } = playback;
+  showStation(station, now);
+  const active = isActive();
+  setOnAir(now === 'playing');
+  const knob = $('play');
+  knob.dataset.state = active ? 'playing' : 'paused';
+  knob.setAttribute('aria-label', t(active ? 'controls.pause' : 'controls.play'));
+  updateMediaSession(station, active);
+}
+
+// Comandi di sistema (tasti multimediali, Centro di controllo): titolo e play/pausa.
+function updateMediaSession(station, active) {
+  const session = navigator.mediaSession;
+  if (!session) return;
+  if (station && session.metadata?.title !== station.name) {
+    session.metadata = new MediaMetadata({ title: station.name, artist: t('app.name') });
+  }
+  session.playbackState = active ? 'playing' : 'paused';
+}
+
+function togglePlayback() {
+  if (state.playback.station) player.toggle();
+  else if (state.current) play(state.current);
+}
+
+function setupPlayer(volume) {
+  const audio = document.createElement('audio');
+  audio.id = 'audio';
+  audio.hidden = true;
+  document.body.append(audio);
+  player = createPlayer({
+    audio,
+    Hls,
+    resolve: xr.resolve,
+    click: xr.rb.click,
+    byUuid: xr.rb.byUuid,
+    onState: onPlayerState,
+  });
+  player.setVolume(volume);
+  $('play').addEventListener('click', togglePlayback);
+  $('report').addEventListener('click', () => {
+    const { station, error } = state.playback;
+    if (station) onReport(station, error);
+  });
+  const session = navigator.mediaSession;
+  if (session) {
+    session.setActionHandler('play', () => { if (!isActive()) togglePlayback(); });
+    session.setActionHandler('pause', () => { if (isActive()) togglePlayback(); });
+  }
+}
+
+function isActive() {
+  return state.playback.state === 'loading' || state.playback.state === 'playing';
 }
 
 function visibleStations() {
@@ -163,12 +237,18 @@ function setupSearch() {
   });
 }
 
-// Solo l'aspetto del cursore: il lettore (Task 7) collega il volume vero.
+// Il volume cambia subito mentre si trascina; si salva quando si rilascia.
 function setupVolume(value) {
   const volume = $('volume');
   const paint = () => volume.style.setProperty('--vol', `${volume.value * 100}%`);
   volume.value = String(value);
-  volume.addEventListener('input', paint);
+  volume.addEventListener('input', () => {
+    paint();
+    player.setVolume(Number(volume.value));
+  });
+  volume.addEventListener('change', () => {
+    xr.store.set({ volume: Number(volume.value) }).catch(() => {});
+  });
   paint();
 }
 
@@ -179,11 +259,14 @@ async function init() {
   document.documentElement.lang = i18n.lang;
   translateDom(document, t);
   state.favorites = prefs.favorites;
+  state.recents = prefs.recents;
+  state.current = prefs.lastStation; // mostrata, non fatta partire
 
   setupTabs();
   setupSearch();
+  setupPlayer(prefs.volume);
   setupVolume(prefs.volume);
-  showStation(null);
+  showStation(state.current);
   setOnAir(false);
   renderView();
 
