@@ -39,3 +39,11 @@ win:
 
 portable:
   artifactName: Xtreme-Radio-${version}-win-x64-portable.exe
+
+# Fusibili di Electron nel binario distribuito: niente ELECTRON_RUN_AS_NODE, niente
+# --inspect da riga di comando, codice caricato solo da app.asar.
+# (Il test di fumo usa Electron da node_modules, senza fusibili.)
+electronFuses:
+  runAsNode: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
