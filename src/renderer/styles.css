@@ -36,7 +36,7 @@ body {
   user-select: none;
 }
 
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 svg { display: block; }
 
@@ -325,7 +325,18 @@ svg { display: block; }
   text-align: center;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);
 }
-.tile-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 10px; }
+.logo-initials { font-size: 26px; letter-spacing: .02em; }
+/* Il logo copre le iniziali solo quando è arrivato davvero. */
+.tile-art img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  background: #fff;
+  padding: 10px;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.tile-art img.loaded { opacity: 1; }
 .tile-name { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-city { display: block; color: #7A7F86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -355,6 +366,89 @@ svg { display: block; }
   line-height: 1.5;
 }
 .grid-message b { display: block; color: var(--ink); font-size: 22px; font-stretch: 75%; font-weight: 700; margin-bottom: 4px; }
+
+/* Pulsante "Riprova" dei messaggi. */
+.retry {
+  display: block;
+  margin: 14px auto 0;
+  padding: 7px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color .15s, color .15s;
+}
+.retry:hover { background: var(--ink); color: #E9EBED; }
+
+/* Mondo: filtri a pillola sopra i risultati. */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.filter { position: relative; display: block; }
+.filter::after {
+  content: '';
+  position: absolute;
+  right: 14px; top: 50%;
+  width: 6px; height: 6px;
+  margin-top: -5px;
+  border-right: 1.8px solid var(--grey);
+  border-bottom: 1.8px solid var(--grey);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.filter select {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 34px;
+  max-width: 220px;
+  padding: 0 34px 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--panel);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  transition: background-color .15s, box-shadow .15s;
+}
+.filter select:hover { background: #F0F1F3; }
+.filter select:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--signal); }
+/* Un filtro attivo si riconosce a colpo d'occhio. */
+.filter select:has(option:checked:not([value=''])) { background: var(--ink); color: #E9EBED; }
+.filter:has(option:checked:not([value='']))::after { border-color: #E9EBED; }
+.world-sentinel { height: 1px; }
+.world-more { margin: 18px 0 4px; text-align: center; color: var(--grey); font-size: 13px; }
+.world-more .grid-message { margin-top: 0; }
+
+/* Generi: pulsanti a pillola con il numero di radio. */
+.section-hint { margin: 0 0 14px; color: var(--grey); font-size: 13px; }
+.genres { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.genre {
+  display: flex;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--panel);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color .15s, color .15s, transform .15s;
+  align-items: center;
+}
+.genre:hover { background: var(--ink); color: #E9EBED; transform: translateY(-1px); }
+.genre-count { font-size: 11.5px; font-stretch: 75%; color: var(--muted); font-variant-numeric: tabular-nums; }
+.genre:hover .genre-count { color: #A9AEB4; }
+
+/* Preferiti: due sezioni con titolo. */
+.library-section + .library-section { margin-top: 26px; }
+.section-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-stretch: 75%;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+.section-empty { margin: 0; color: var(--grey); font-size: 13px; }
 
 /* Comandi: manopola e volume. */
 .controls {

@@ -1,20 +1,7 @@
-// Griglia delle stazioni: tessera colorata con il nome (il logo arriva più avanti), nome e città.
+// Griglia delle stazioni: logo (o tessera colorata con le iniziali), nome e città.
+import { renderLogo, textColorOn } from '../logo.js';
 
-const INK = '#1C1D1F';
-const WHITE = '#FFFFFF';
-
-// Testo leggibile sul colore della tessera (luminanza relativa WCAG).
-export function textColorOn(hex) {
-  const m = /^#([0-9a-f]{6})$/i.exec(String(hex));
-  if (!m) return WHITE;
-  const [r, g, b] = [0, 2, 4].map((i) => {
-    const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  // Contrasto con il bianco contro contrasto con l'inchiostro.
-  return (1.05 / (lum + 0.05)) >= ((lum + 0.05) / 0.0687) ? WHITE : INK;
-}
+export { textColorOn };
 
 // Filtro locale per nome, città e genere; ignora maiuscole e accenti.
 export function filterStations(stations, query) {
@@ -33,7 +20,7 @@ function el(tag, className, text) {
   return node;
 }
 
-function createTile(station, { t, onPlay, onToggleFavorite, isFavorite }) {
+function createTile(station, { t, onPlay, onToggleFavorite, isFavorite, resolveFavicon }) {
   const item = el('li', 'tile-item');
 
   const tile = el('div', 'tile');
@@ -48,11 +35,8 @@ function createTile(station, { t, onPlay, onToggleFavorite, isFavorite }) {
     onPlay(station);
   });
 
-  // Il blocco colorato ospiterà il logo (un <img>) quando arriverà.
   const art = el('div', 'tile-art');
-  art.style.backgroundColor = station.color;
-  art.style.color = textColorOn(station.color);
-  art.append(el('span', 'tile-art-name', station.name));
+  renderLogo(art, station, { resolveFavicon });
 
   tile.append(art, el('span', 'tile-name', station.name), el('span', 'tile-city', station.city));
 
@@ -72,21 +56,29 @@ function createTile(station, { t, onPlay, onToggleFavorite, isFavorite }) {
   });
 
   item.append(tile, fav);
-  return item;
+  return { item, syncFavorite: () => setFav(!!isFavorite(station)) };
 }
 
 export function renderGrid(container, stations, {
   t = (k) => k, onPlay = () => {}, onToggleFavorite = () => {}, isFavorite = () => false, currentId = null,
-  emptyText,
+  emptyText, resolveFavicon,
 } = {}) {
+  const tileOpts = { t, onPlay, onToggleFavorite, isFavorite, resolveFavicon };
   container.replaceChildren();
   if (!stations.length) {
     container.append(el('p', 'grid-message', emptyText || t('grid.empty')));
-    return { setCurrent() {} };
+    return { setCurrent() {}, append() {}, syncFavorites() {} };
   }
   const list = el('ul', 'tiles');
   list.setAttribute('aria-label', t('grid.label'));
-  for (const s of stations) list.append(createTile(s, { t, onPlay, onToggleFavorite, isFavorite }));
+  const syncs = [];
+  const add = (s) => {
+    const { item, syncFavorite } = createTile(s, tileOpts);
+    syncs.push(syncFavorite);
+    list.append(item);
+    return item;
+  };
+  for (const s of stations) add(s);
   container.append(list);
 
   const setCurrent = (id) => {
@@ -96,5 +88,15 @@ export function renderGrid(container, stations, {
     });
   };
   setCurrent(currentId);
-  return { setCurrent };
+
+  // Aggiunge in coda (pagine successive) senza ridisegnare le tessere già presenti.
+  const append = (more) => {
+    for (const s of more) {
+      const item = add(s);
+      if (s.id === currentId) item.querySelector('.tile').setAttribute('aria-current', 'true');
+    }
+  };
+  // Le stelle si aggiornano se i preferiti cambiano da un'altra scheda.
+  const syncFavorites = () => syncs.forEach((sync) => sync());
+  return { setCurrent: (id) => { currentId = id; setCurrent(id); }, append, syncFavorites };
 }

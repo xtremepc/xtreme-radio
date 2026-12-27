@@ -1,7 +1,11 @@
-// Xtreme Radio: avvio della pagina, schede, ricerca, griglia e lettore.
+// Xtreme Radio: avvio della pagina, schede, ricerca, viste e lettore.
 import Hls from 'hls.js';
 import { createI18n, pickLanguage, translateDom } from './i18n.js';
 import { renderGrid, filterStations } from './views/grid.js';
+import { createWorldView } from './views/world.js';
+import { createGenresView } from './views/genres.js';
+import { renderLibrary, libraryStations } from './views/library.js';
+import { createFaviconResolver } from './logo.js';
 import { createPlayer } from './player.js';
 import { createDial } from './dial.js';
 import { createWaveform } from './waveform.js';
@@ -24,7 +28,10 @@ const state = {
 };
 
 let t = (key) => key;
-let grid = null;
+let view = null; // la vista mostrata ora: espone setCurrent(id)
+let world = null;
+let genres = null;
+let resolveFavicon = null;
 let player = null;
 let dial = null;
 let wave = null;
@@ -53,8 +60,12 @@ function showStation(station, playback = 'idle') {
     name.textContent = station.name;
     status.textContent = t(STATUS_KEYS[playback]);
     if (playback === 'error') detail.textContent = t('now.errorHint');
-    else if (station.genre) detail.textContent = t('now.meta', { city: station.city, genre: station.genre });
-    else detail.textContent = t('now.city', { city: station.city });
+    else {
+      // Le radio del mondo spesso non hanno città: si mostra il paese, e si salta ciò che manca.
+      const city = station.city || station.country || '';
+      if (city && station.genre) detail.textContent = t('now.meta', { city, genre: station.genre });
+      else detail.textContent = t('now.city', { city: city || station.genre || '' });
+    }
   }
   report.hidden = !(station && playback === 'error' && station.source === 'it');
   if (!report.hidden) report.setAttribute('aria-label', t('now.reportLabel', { name: station.name }));
@@ -95,6 +106,7 @@ async function toggleFavorite(station) {
   state.favorites = isFavorite(station)
     ? state.favorites.filter((f) => f.id !== station.id)
     : [...state.favorites, station];
+  if (state.tab === 'favorites') renderView();
   try {
     state.favorites = (await xr.store.set({ favorites: state.favorites })).favorites;
   } catch { /* resta il valore in memoria: si riprova al prossimo cambio */ }
@@ -102,7 +114,7 @@ async function toggleFavorite(station) {
 
 function play(station) {
   state.current = station;
-  grid?.setCurrent(station.id);
+  view?.setCurrent(station.id);
   renderDial(visibleStations());
   player.play(station);
   state.recents = [station, ...state.recents.filter((s) => s.id !== station.id)].slice(0, MAX_RECENTS);
@@ -171,36 +183,50 @@ function isActive() {
   return state.playback.state === 'loading' || state.playback.state === 'playing';
 }
 
+// Le stazioni mostrate nella scheda corrente: la scala segue sempre questo elenco.
 function visibleStations() {
-  return state.tab === 'italy' && state.italian ? filterStations(state.italian, state.query) : [];
+  switch (state.tab) {
+    case 'italy': return state.italian ? filterStations(state.italian, state.query) : [];
+    case 'world': return world.stations();
+    case 'favorites': return libraryStations(state.favorites, state.recents);
+    default: return [];
+  }
 }
+
+const gridOptions = () => ({
+  t,
+  onPlay: play,
+  onToggleFavorite: toggleFavorite,
+  isFavorite,
+  resolveFavicon,
+  currentId: state.current?.id ?? null,
+});
 
 function showMessage(title, text) {
   const box = el('div', 'grid-message');
   if (title) box.append(el('b', '', title));
   box.append(document.createTextNode(text));
   $('grid').replaceChildren(box);
-  grid = null;
+  view = null;
 }
 
 function renderView() {
-  if (state.tab !== 'italy') {
-    showMessage(t(`placeholder.${state.tab}`), t('placeholder.soon'));
-    renderDial([]);
-    return;
-  }
-  if (state.italianFailed) {
+  if (state.tab === 'world') {
+    world.setQuery(state.query);
+    world.mount();
+    view = world;
+  } else if (state.tab === 'genres') {
+    genres.mount();
+    view = null;
+  } else if (state.tab === 'favorites') {
+    view = renderLibrary($('grid'), { ...gridOptions(), favorites: state.favorites, recents: state.recents });
+  } else if (state.italianFailed) {
     showMessage('', t('grid.error'));
   } else if (!state.italian) {
     showMessage('', t('grid.loading'));
   } else {
-    const stations = visibleStations();
-    grid = renderGrid($('grid'), stations, {
-      t,
-      onPlay: play,
-      onToggleFavorite: toggleFavorite,
-      isFavorite,
-      currentId: state.current?.id ?? null,
+    view = renderGrid($('grid'), visibleStations(), {
+      ...gridOptions(),
       emptyText: state.query ? t('search.empty', { query: state.query.trim() }) : undefined,
     });
   }
@@ -233,12 +259,38 @@ function setupTabs() {
   });
 }
 
+// La barra in alto cerca nella scheda corrente: Italia filtra l'elenco, le altre chiedono a Radio Browser.
 function setupSearch() {
   $('search').addEventListener('input', (e) => {
     state.query = e.target.value;
-    if (state.tab !== 'italy') selectTab('italy');
-    else renderView();
+    if (state.tab === 'italy') renderView();
+    else if (state.tab === 'world') world.setQuery(state.query);
+    else selectTab('world');
   });
+}
+
+// Un genere apre Mondo con quel filtro e la ricerca vuota.
+function openGenre(name) {
+  state.query = '';
+  $('search').value = '';
+  world.setTag(name);
+  selectTab('world');
+}
+
+function setupViews(lang) {
+  resolveFavicon = createFaviconResolver({ byUuid: xr.rb.byUuid, concurrency: 4 });
+  world = createWorldView($('grid'), {
+    rb: xr.rb,
+    t,
+    lang,
+    onPlay: play,
+    onToggleFavorite: toggleFavorite,
+    isFavorite,
+    resolveFavicon,
+    getCurrentId: () => state.current?.id ?? null,
+    onResults: (stations) => { if (state.tab === 'world') renderDial(stations); },
+  });
+  genres = createGenresView($('grid'), { rb: xr.rb, t, lang, onPick: openGenre });
 }
 
 // Il volume cambia subito mentre si trascina; si salva quando si rilascia.
@@ -266,6 +318,7 @@ async function init() {
   state.recents = prefs.recents;
   state.current = prefs.lastStation; // mostrata, non fatta partire
 
+  setupViews(i18n.lang);
   setupTabs();
   setupSearch();
   setupDial();

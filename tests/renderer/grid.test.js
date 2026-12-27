@@ -27,11 +27,11 @@ describe('renderGrid', () => {
     expect(tiles[1].querySelector('.tile-name').textContent).toBe('Rai Radio 1');
   });
 
-  it('mostra la tessera colorata con il nome, senza immagini', () => {
+  it('senza logo mostra la tessera colorata con le iniziali, senza immagini', () => {
     renderGrid(container, stations, opts());
     const art = container.querySelector('.tile-art');
     expect(art.style.backgroundColor).toBe('rgb(227, 6, 19)');
-    expect(art.textContent).toBe('RTL 102.5');
+    expect(art.textContent).toBe('RTL');
     expect(container.querySelector('img')).toBeNull();
   });
 
@@ -107,6 +107,30 @@ describe('renderGrid', () => {
     renderGrid(container, stations, opts());
     renderGrid(container, stations.slice(0, 1), opts());
     expect(container.querySelectorAll('.tile')).toHaveLength(1);
+  });
+});
+
+describe('append', () => {
+  it('aggiunge tessere in coda senza toccare quelle già presenti', () => {
+    const grid = renderGrid(container, stations.slice(0, 1), opts({ currentId: 'it:rai1' }));
+    const first = container.querySelector('.tile');
+    grid.append(stations.slice(1));
+    const tiles = container.querySelectorAll('.tile');
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0]).toBe(first);
+    expect(tiles[1].getAttribute('aria-current')).toBe('true');
+  });
+});
+
+describe('syncFavorites', () => {
+  it('aggiorna le stelle quando i preferiti cambiano altrove', () => {
+    let favs = new Set(['it:rtl']);
+    const grid = renderGrid(container, stations, opts({ isFavorite: (s) => favs.has(s.id) }));
+    favs = new Set(['it:rai1']);
+    grid.syncFavorites();
+    const stars = container.querySelectorAll('.tile-fav');
+    expect(stars[0].getAttribute('aria-pressed')).toBe('false');
+    expect(stars[1].getAttribute('aria-pressed')).toBe('true');
   });
 });
 
