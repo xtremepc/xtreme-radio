@@ -121,4 +121,4 @@ for (const { st, results: rs, ok } of results) {
   if (!ok) bad++;
 }
 console.log(`\n${results.length - bad}/${results.length} radio suonano`);
-process.exit(bad ? 1 : 0);
+process.exit(bad || !results.length ? 1 : 0);
