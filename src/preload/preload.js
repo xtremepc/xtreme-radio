@@ -1,5 +1,16 @@
 // Il preload è in sandbox: può richiedere solo 'electron'.
-const { contextBridge } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
+
+const call = (name, ...args) => ipcRenderer.invoke(`xr:${name}`, ...args);
 
 // La pagina vede solo window.xr. I task successivi aggiungono qui i metodi.
-contextBridge.exposeInMainWorld('xr', {});
+contextBridge.exposeInMainWorld('xr', {
+  store: {
+    get: () => call('store:get'),
+    set: (patch) => call('store:set', patch),
+  },
+  app: {
+    info: () => call('app:info'),
+  },
+  openExternal: (url) => call('openExternal', url),
+});

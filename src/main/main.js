@@ -2,8 +2,7 @@ const path = require('node:path');
 const { app, BrowserWindow } = require('electron');
 const { resolveDataDir } = require('./paths');
 
-// Punto di estensione: i task successivi registrano qui i gestori IPC.
-function registerIpcHandlers() {}
+const { registerAppIpc } = require('./ipc');
 
 app.setPath('userData', resolveDataDir({
   platform: process.platform,
@@ -34,7 +33,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  registerIpcHandlers();
+  registerAppIpc();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
