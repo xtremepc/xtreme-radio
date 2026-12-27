@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { parsePlaylist, resolveStream } from '../../src/main/playlist.js';
 
-function res(body, contentType = 'text/plain') {
+function res(body, contentType = 'text/plain', { endless = false } = {}) {
   const enc = new TextEncoder().encode(body);
   const cancel = vi.fn();
   const stream = new ReadableStream({
-    start(c) { c.enqueue(enc); c.close(); },
+    start(c) { c.enqueue(enc); if (!endless) c.close(); },
     cancel,
   });
   return {
@@ -28,6 +28,12 @@ describe('parsePlaylist', () => {
   });
 });
 
+describe('parsePlaylist percorsi con query', () => {
+  it('accetta righe M3U relative con query string', () => {
+    expect(parsePlaylist('#EXTM3U\n/stream?x=1\n', 'http://h/a.m3u')).toEqual(['http://h/stream?x=1']);
+  });
+});
+
 describe('resolveStream', () => {
   it('lascia stare .m3u8 senza scaricarlo', async () => {
     const fetch = vi.fn();
@@ -46,8 +52,7 @@ describe('resolveStream', () => {
     const r = res('xxxx', 'audio/mpeg');
     const fetch = vi.fn(async () => r);
     expect(await resolveStream('http://h/stream', { fetch })).toEqual(['http://h/stream']);
-    expect(r.body.locked).toBe(false);
-    await expect(r.body.getReader().read()).resolves.toBeDefined();
+    expect(r.cancel).toHaveBeenCalled();
   });
   it('se la rete fallisce restituisce l URL originale', async () => {
     const fetch = vi.fn(async () => { throw new Error('rete'); });
@@ -59,7 +64,9 @@ describe('resolveStream', () => {
   });
   it('limita la lettura a 64 KB', async () => {
     const big = 'http://a/1\n' + '#'.repeat(200000);
-    const fetch = vi.fn(async () => res(big, 'audio/x-mpegurl'));
+    const r = res(big, 'audio/x-mpegurl', { endless: true });
+    const fetch = vi.fn(async () => r);
     expect(await resolveStream('http://h/x', { fetch })).toEqual(['http://a/1']);
+    expect(r.cancel).toHaveBeenCalled();
   });
 });

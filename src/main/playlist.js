@@ -28,7 +28,7 @@ function parsePlaylist(text, baseUrl) {
     if (pls) {
       const u = absolute(pls[1].trim(), baseUrl);
       if (u) urls.push(u);
-    } else if (!line.includes('=') || /^[a-z][a-z0-9+.-]*:\/\//i.test(line)) {
+    } else if (!/^[A-Za-z]\w*\s*=/.test(line)) {
       const u = absolute(line, baseUrl);
       if (u) urls.push(u);
     }
