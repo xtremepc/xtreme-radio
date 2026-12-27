@@ -20,8 +20,12 @@ contextBridge.exposeInMainWorld('xr', {
     click: (uuid) => call('rb:click', uuid),
   },
   italian: {
-    list: () => call('italian:list'),
+    list: (lang) => call('italian:list', lang),
   },
+  update: {
+    check: () => call('update:check'),
+  },
+  report: (payload) => call('report', payload),
   resolve: (url) => call('resolve', url),
   openExternal: (url) => call('openExternal', url),
 });

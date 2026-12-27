@@ -6,6 +6,8 @@ import { createWorldView } from './views/world.js';
 import { createGenresView } from './views/genres.js';
 import { renderLibrary, libraryStations } from './views/library.js';
 import { createFaviconResolver } from './logo.js';
+import { createSettingsDialog, createUpdateNotice } from './views/dialogs.js';
+import licenseText from './fonts/OFL.txt';
 import { createPlayer } from './player.js';
 import { createDial } from './dial.js';
 import { createWaveform } from './waveform.js';
@@ -25,6 +27,7 @@ const state = {
   favorites: [],
   recents: [],
   playback: { state: 'idle', station: null },
+  reports: new Map(), // id stazione → 'sending' | 'sent' | 'failed'
 };
 
 let t = (key) => key;
@@ -35,6 +38,12 @@ let resolveFavicon = null;
 let player = null;
 let dial = null;
 let wave = null;
+let i18n = null;
+let languagePref = null; // 'it' | 'en' | null (automatica)
+let systemLocale = '';
+let settingsDialog = null;
+let updateNotice = null;
+let italianToken = 0; // scarta le risposte di un elenco chiesto in un'altra lingua
 let dialStations = []; // l'elenco mostrato nella scala: lo stesso della griglia
 
 function el(tag, className, text) {
@@ -68,8 +77,21 @@ function showStation(station, playback = 'idle') {
     }
   }
   report.hidden = !(station && playback === 'error' && station.source === 'it');
-  if (!report.hidden) report.setAttribute('aria-label', t('now.reportLabel', { name: station.name }));
+  paintReport(station);
   name.title = name.textContent;
+}
+
+// Pulsante "Segnala": si disattiva durante l'invio e dopo l'esito positivo.
+function paintReport(station) {
+  const report = $('report');
+  const status = $('report-status');
+  const outcome = station && state.reports.get(station.id);
+  report.disabled = outcome === 'sending' || outcome === 'sent';
+  report.textContent = t(outcome === 'sending' ? 'report.sending' : 'now.report');
+  if (!report.hidden) report.setAttribute('aria-label', t('now.reportLabel', { name: station.name }));
+  const message = report.hidden ? '' : { sent: 'report.sent', failed: 'report.failed' }[outcome];
+  status.textContent = message ? t(message) : '';
+  status.dataset.kind = outcome ?? '';
 }
 
 function setOnAir(on) {
@@ -121,8 +143,23 @@ function play(station) {
   xr.store.set({ lastStation: station, recents: state.recents }).catch(() => {});
 }
 
-// Il Task 10 collega qui l'invio della segnalazione di una radio italiana che non va.
-function onReport(_station, _error) {}
+// Segnalazione di una radio italiana che non risponde (il sistema operativo lo aggiunge il main).
+async function onReport(station) {
+  if (['sending', 'sent'].includes(state.reports.get(station.id))) return;
+  state.reports.set(station.id, 'sending');
+  paintReport(station);
+  try {
+    await xr.report({
+      station: { id: station.id, name: station.name },
+      streamUrl: player.lastUrl || station.streams?.[0] || '',
+      error: 'no-working-stream',
+    });
+    state.reports.set(station.id, 'sent');
+  } catch {
+    state.reports.set(station.id, 'failed');
+  }
+  if (state.playback.station?.id === station.id) paintReport(station);
+}
 
 function onPlayerState(playback) {
   state.playback = playback;
@@ -169,8 +206,8 @@ function setupPlayer(volume) {
   player.setVolume(volume);
   $('play').addEventListener('click', togglePlayback);
   $('report').addEventListener('click', () => {
-    const { station, error } = state.playback;
-    if (station) onReport(station, error);
+    const { station } = state.playback;
+    if (station) onReport(station);
   });
   const session = navigator.mediaSession;
   if (session) {
@@ -308,12 +345,58 @@ function setupVolume(value) {
   paint();
 }
 
-async function init() {
-  const [prefs, info] = await Promise.all([xr.store.get(), xr.app.info()]);
-  const i18n = createI18n({ it, en }, pickLanguage(prefs.language, info.locale));
+// Applica la lingua a tutta la pagina. Le viste con filtri propri si ricreano.
+function applyLanguage() {
+  i18n = createI18n({ it, en }, pickLanguage(languagePref, systemLocale));
   t = i18n.t;
   document.documentElement.lang = i18n.lang;
   translateDom(document, t);
+}
+
+// Carica l'elenco italiano nella lingua attiva: i generi seguono la lingua scelta.
+async function loadItalian() {
+  const token = (italianToken += 1);
+  const lang = i18n.lang;
+  state.italian = null;
+  state.italianFailed = false;
+  if (state.tab === 'italy') renderView();
+  try {
+    const list = (await xr.italian.list(lang)).stations;
+    if (token === italianToken) state.italian = list;
+  } catch {
+    if (token === italianToken) state.italianFailed = true;
+  }
+  if (token === italianToken) renderView();
+}
+
+async function changeLanguage(pref) {
+  const before = i18n.lang;
+  languagePref = pref;
+  xr.store.set({ language: pref }).catch(() => {});
+  applyLanguage();
+  setupViews(i18n.lang);
+  settingsDialog.refresh(t);
+  updateNotice.refresh(t);
+  showStation(state.playback.station ?? state.current, state.playback.station ? state.playback.state : 'idle');
+  setOnAir(state.playback.state === 'playing');
+  $('play').setAttribute('aria-label', t(isActive() ? 'controls.pause' : 'controls.play'));
+  renderView();
+  if (i18n.lang !== before) await loadItalian();
+}
+
+// Controllo discreto all'avvio: offline o in errore non si vede nulla.
+async function checkForUpdate() {
+  try {
+    const result = await xr.update.check();
+    if (result?.available) updateNotice.show(result, t);
+  } catch { /* nessun avviso */ }
+}
+
+async function init() {
+  const [prefs, info] = await Promise.all([xr.store.get(), xr.app.info()]);
+  languagePref = prefs.language;
+  systemLocale = info.locale;
+  applyLanguage();
   state.favorites = prefs.favorites;
   state.recents = prefs.recents;
   state.current = prefs.lastStation; // mostrata, non fatta partire
@@ -324,17 +407,22 @@ async function init() {
   setupDial();
   setupPlayer(prefs.volume);
   setupVolume(prefs.volume);
+  settingsDialog = createSettingsDialog({
+    t,
+    openExternal: xr.openExternal,
+    version: info.version,
+    licenseText,
+    getPreference: () => languagePref,
+    onLanguage: changeLanguage,
+  });
+  updateNotice = createUpdateNotice({ openExternal: xr.openExternal });
   showStation(state.current);
   setOnAir(false);
   renderView();
 
-  // Una sola volta per sessione: offline può richiedere fino a 5 s.
-  try {
-    state.italian = (await xr.italian.list()).stations;
-  } catch {
-    state.italianFailed = true;
-  }
-  renderView();
+  checkForUpdate();
+  // Una sola volta per sessione (e di nuovo se cambia la lingua): offline può richiedere fino a 5 s.
+  await loadItalian();
 }
 
 init();

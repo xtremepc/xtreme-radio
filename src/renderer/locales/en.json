@@ -53,5 +53,20 @@
   "controls.label": "Controls",
   "controls.play": "Play",
   "controls.pause": "Pause",
-  "controls.volume": "Volume"
+  "controls.volume": "Volume",
+  "dialog.close": "Close",
+  "settings.title": "About and settings",
+  "settings.language": "Language",
+  "settings.auto": "Automatic",
+  "about.title": "About",
+  "about.version": "Version {version}",
+  "about.site": "Visit the Xtreme Radio website",
+  "about.stations": "World stations from Radio Browser",
+  "about.font": "The Archivo font is distributed under the SIL Open Font License.",
+  "about.license": "Read the license",
+  "update.available": "Version {version} is available",
+  "update.label": "Download version {version}",
+  "report.sending": "Sending…",
+  "report.sent": "Report sent",
+  "report.failed": "We couldn't send the report. Try again later."
 }

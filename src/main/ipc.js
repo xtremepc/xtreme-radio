@@ -1,9 +1,12 @@
+const os = require('node:os');
 const path = require('node:path');
 const { app, ipcMain, shell } = require('electron');
 const { createStore } = require('./store');
 const { createRadioBrowser } = require('./radiobrowser');
 const { resolveStream } = require('./playlist');
 const { loadItalian } = require('./italian');
+const { checkUpdate } = require('./updates');
+const { sendReport } = require('./report');
 
 // Lega ogni funzione al canale `xr:<nome>`.
 function registerIpc(handlers) {
@@ -32,6 +35,9 @@ function registerAppIpc() {
       throw err;
     }
   };
+  const userAgent = `XtremeRadio/${app.getVersion()}`;
+  const fetchWithAgent = (url, init = {}) => fetch(url, { ...init, headers: { 'User-Agent': userAgent, ...init.headers } });
+  const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
   registerIpc({
     'rb:search': rbCall((q) => rb.search(q && typeof q === 'object' ? q : {})),
     'rb:tags': rbCall((limit) => rb.tags(limit)),
@@ -43,11 +49,40 @@ function registerAppIpc() {
       return resolveStream(url);
     },
     // Il file incluso sta in data/ (dentro l'asar quando l'app è impacchettata).
-    'italian:list': () => loadItalian({
+    'italian:list': (lang) => loadItalian({
       bundledPath: path.join(__dirname, '../../data/italiane.json'),
       cachePath: path.join(app.getPath('userData'), 'italiane-cache.json'),
-      locale: app.getLocale(),
+      // La lingua scelta nelle impostazioni vince su quella del sistema.
+      locale: lang === 'it' || lang === 'en' ? lang : app.getLocale(),
     }),
+    'update:check': async () => {
+      const { lastUpdateCheck } = store.get();
+      return checkUpdate({
+        fetch: fetchWithAgent,
+        currentVersion: app.getVersion(),
+        lastCheck: lastUpdateCheck,
+        now: Date.now(),
+        onChecked: () => store.set({ lastUpdateCheck: Date.now() }),
+      });
+    },
+    // Il sistema operativo lo decide il processo principale, non la pagina.
+    report: async (payload) => {
+      const p = payload && typeof payload === 'object' ? payload : {};
+      const station = p.station && typeof p.station === 'object' ? p.station : {};
+      try {
+        await sendReport({
+          fetch: fetchWithAgent,
+          station: { id: text(station.id, 100), name: text(station.name, 200) },
+          streamUrl: text(p.streamUrl, 500),
+          error: text(p.error, 200),
+          appVersion: app.getVersion(),
+          os: `${process.platform} ${os.release()}`,
+        });
+      } catch {
+        throw new Error('REPORT_FAILED');
+      }
+      return true;
+    },
     'store:get': () => store.get(),
     'store:set': (patch) => store.set(patch && typeof patch === 'object' ? patch : {}),
     'app:info': () => ({ version: app.getVersion(), locale: app.getLocale() }),

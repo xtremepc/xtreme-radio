@@ -23,6 +23,7 @@ export function createPlayer({
   let context = null;
   let gain = null;
   let volume = 1;
+  let lastUrl = '';
 
   audio.crossOrigin = 'anonymous';
 
@@ -68,6 +69,7 @@ export function createPlayer({
   }
 
   function load(url) {
+    lastUrl = url;
     detachHls();
     if (isHlsUrl(url) && Hls?.isSupported()) {
       // Solo audio: niente sottotitoli né tracce di metadati, che la CSP bloccherebbe.
@@ -237,5 +239,7 @@ export function createPlayer({
     toggle,
     setVolume,
     get analyserSource() { return source; },
+    // L'ultimo indirizzo provato: serve alla segnalazione.
+    get lastUrl() { return lastUrl; },
   };
 }

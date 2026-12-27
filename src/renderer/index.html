@@ -21,6 +21,7 @@
         <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
         <input id="search" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="search.placeholder" data-i18n-label="search.label">
       </label>
+      <button id="update" type="button" class="update" hidden></button>
       <button id="settings" type="button" class="icon-button" data-i18n-label="toolbar.settings" data-i18n-title="toolbar.settings">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
       </button>
@@ -30,6 +31,7 @@
       <h1 id="now-name" class="now-name"></h1>
       <p id="now-meta" class="now-meta"><b class="now-status"></b><span class="now-detail"></span></p>
       <button id="report" type="button" class="report" hidden data-i18n="now.report"></button>
+      <span id="report-status" class="report-status" role="status"></span>
       <div id="onair" class="onair" data-state="off"><i aria-hidden="true"></i><span class="onair-text"></span></div>
     </section>
 
@@ -55,6 +57,34 @@
       </div>
     </footer>
   </div>
+
+  <dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">
+    <header class="dialog-head">
+      <h2 id="settings-title" data-i18n="settings.title"></h2>
+      <button id="settings-close" type="button" class="icon-button" data-i18n-label="dialog.close" data-i18n-title="dialog.close">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+      </button>
+    </header>
+    <section class="dialog-section" aria-labelledby="language-title">
+      <h3 id="language-title" data-i18n="settings.language"></h3>
+      <div class="seg" role="radiogroup" aria-labelledby="language-title">
+        <label><input type="radio" name="language" value="auto"><span data-i18n="settings.auto"></span></label>
+        <label><input type="radio" name="language" value="it"><span>Italiano</span></label>
+        <label><input type="radio" name="language" value="en"><span>English</span></label>
+      </div>
+    </section>
+    <section class="dialog-section" aria-labelledby="about-title">
+      <h3 id="about-title" data-i18n="about.title"></h3>
+      <p id="about-version"></p>
+      <p><a href="https://www.xtremepc.it/radio/" data-external data-i18n="about.site"></a></p>
+      <p><span data-i18n="about.stations"></span> (<a href="https://www.radio-browser.info/" data-external>radio-browser.info</a>)</p>
+      <p data-i18n="about.font"></p>
+      <details class="license">
+        <summary data-i18n="about.license"></summary>
+        <pre id="license-text" tabindex="0"></pre>
+      </details>
+    </section>
+  </dialog>
   <script src="app.js"></script>
 </body>
 </html>

@@ -511,3 +511,69 @@ svg { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Avviso di nuova versione nella barra. */
+.update {
+  flex: none;
+  border: 1.5px solid var(--signal);
+  border-radius: 999px;
+  background: transparent;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color .15s, color .15s;
+}
+.update:hover { background: var(--signal); color: #fff; }
+.update[hidden] { display: none; }
+
+.report:disabled { opacity: .6; cursor: default; }
+.report:disabled:hover { background: transparent; color: var(--ink); }
+.report-status { margin-bottom: 8px; font-size: 12.5px; color: var(--grey); }
+.report-status:empty { display: none; }
+.report-status[data-kind='failed'] { color: #B33A0E; }
+
+/* Finestre: informazioni e impostazioni. */
+.dialog {
+  width: min(460px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 22px 24px 24px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(28, 29, 31, .28);
+  user-select: text;
+}
+.dialog::backdrop { background: rgba(28, 29, 31, .38); }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.dialog-head h2 { margin: 0; font-size: 20px; font-weight: 700; font-stretch: 112%; }
+.dialog .icon-button { background: var(--aluminium); }
+.dialog .icon-button:hover { background: #fff; }
+.dialog-section { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--rail); }
+.dialog-section:first-of-type { border-top: 0; margin-top: 0; padding-top: 8px; }
+.dialog-section h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--grey); }
+.dialog-section p { margin: 0 0 8px; line-height: 1.45; }
+.dialog a { color: var(--ink); text-decoration-color: var(--signal); text-underline-offset: 3px; text-decoration-thickness: 2px; cursor: pointer; }
+.dialog a:hover { color: var(--signal); }
+
+.seg { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--aluminium); width: fit-content; }
+.seg label { position: relative; }
+.seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--grey); transition: background-color .15s, color .15s; }
+.seg input:checked + span { background: var(--ink); color: #E9EBED; }
+.seg input:not(:checked):hover + span { color: var(--ink); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 999px; }
+
+.license summary { cursor: pointer; font-weight: 500; width: fit-content; }
+.license pre {
+  margin: 10px 0 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--aluminium);
+  font: 11.5px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  user-select: text;
+}

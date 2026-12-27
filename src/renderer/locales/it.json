@@ -53,5 +53,20 @@
   "controls.label": "Comandi",
   "controls.play": "Ascolta",
   "controls.pause": "Metti in pausa",
-  "controls.volume": "Volume"
+  "controls.volume": "Volume",
+  "dialog.close": "Chiudi",
+  "settings.title": "Informazioni e impostazioni",
+  "settings.language": "Lingua",
+  "settings.auto": "Automatica",
+  "about.title": "Informazioni",
+  "about.version": "Versione {version}",
+  "about.site": "Vai al sito di Xtreme Radio",
+  "about.stations": "Stazioni del mondo da Radio Browser",
+  "about.font": "Il carattere Archivo è distribuito con licenza SIL Open Font License.",
+  "about.license": "Leggi la licenza",
+  "update.available": "Disponibile la versione {version}",
+  "update.label": "Scarica la versione {version}",
+  "report.sending": "Invio…",
+  "report.sent": "Segnalazione inviata",
+  "report.failed": "Non riusciamo a inviare la segnalazione. Riprova più tardi."
 }

@@ -9,6 +9,7 @@ await build({
   bundle: true,
   format: 'iife',
   platform: 'browser',
+  loader: { '.txt': 'text' },
 });
 
 // Il preload è in sandbox: può richiedere solo 'electron'.
