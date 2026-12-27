@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { safeImageUrl, initials, renderLogo, createFaviconResolver } from '../../src/renderer/logo.js';
 
 const st = (extra = {}) => ({
@@ -84,6 +84,54 @@ describe('renderLogo', () => {
     await flush();
     expect(resolveFavicon).toHaveBeenCalled();
     expect(el.querySelector('img').getAttribute('src')).toBe('https://x/rai.png');
+  });
+});
+
+describe('renderLogo: ricerca del logo', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('una radio del mondo con uuid ma senza logo non chiede nulla al risolutore', async () => {
+    const el = document.createElement('div');
+    const resolveFavicon = vi.fn().mockResolvedValue('https://x/f.png');
+    renderLogo(el, st({ source: 'rb', rbUuid: 'u1' }), { resolveFavicon });
+    await flush();
+    expect(resolveFavicon).not.toHaveBeenCalled();
+    expect(el.textContent).toBe('RR1');
+  });
+
+  it('chiede il logo di una radio italiana solo quando la tessera entra in vista', async () => {
+    const observers = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(cb) { this.cb = cb; this.targets = new Set(); observers.push(this); }
+      observe(target) { this.targets.add(target); }
+      unobserve(target) { this.targets.delete(target); }
+      disconnect() { this.targets.clear(); }
+    });
+    vi.resetModules();
+    const fresh = await import('../../src/renderer/logo.js');
+    const el = document.createElement('div');
+    const resolveFavicon = vi.fn().mockResolvedValue('https://x/rai.png');
+    fresh.renderLogo(el, st({ source: 'it', rbUuid: 'u1' }), { resolveFavicon });
+    await flush();
+    expect(resolveFavicon).not.toHaveBeenCalled();
+    const [io] = observers;
+    io.cb([{ target: el, isIntersecting: true }]);
+    await flush();
+    expect(resolveFavicon).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('img').getAttribute('src')).toBe('https://x/rai.png');
+    expect(io.targets.has(el)).toBe(false);
+  });
+});
+
+describe('renderLogo: immagini piccole', () => {
+  it('un logo piccolo che si carica resta visibile', () => {
+    const el = document.createElement('div');
+    renderLogo(el, st({ favicon: 'https://x/16.png' }));
+    const img = el.querySelector('img');
+    Object.defineProperty(img, 'naturalWidth', { value: 16 });
+    img.dispatchEvent(new Event('load'));
+    expect(el.querySelector('img')).toBe(img);
+    expect(img.classList.contains('loaded')).toBe(true);
   });
 });
 

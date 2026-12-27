@@ -41,9 +41,6 @@ export function initials(name) {
   return words.slice(0, 3).map((w) => Array.from(w)[0].toUpperCase()).join('');
 }
 
-// Sotto questa larghezza un'icona ingrandita sembra sgranata: meglio le iniziali.
-const MIN_LOGO_PX = 32;
-
 function showImage(el, url) {
   const img = document.createElement('img');
   img.alt = '';
@@ -52,8 +49,7 @@ function showImage(el, url) {
   img.setAttribute('decoding', 'async');
   img.addEventListener('error', () => img.remove());
   img.addEventListener('load', () => {
-    if (img.naturalWidth && img.naturalWidth < MIN_LOGO_PX) img.remove();
-    else img.classList.add('loaded');
+    img.classList.add('loaded');
   });
   img.src = url;
   el.append(img);
@@ -71,12 +67,39 @@ export function renderLogo(el, station, { resolveFavicon } = {}) {
   const direct = safeImageUrl(station.favicon);
   if (direct) {
     showImage(el, direct);
-  } else if (resolveFavicon && station.rbUuid) {
-    resolveFavicon(station).then((url) => {
-      const safe = safeImageUrl(url);
-      if (safe && !el.querySelector('img')) showImage(el, safe);
-    }, () => {});
+  } else if (resolveFavicon && station.source === 'it' && station.rbUuid) {
+    // Solo le radio italiane (senza logo proprio), e solo quando la tessera entra in vista.
+    whenVisible(el, () => {
+      resolveFavicon(station).then((url) => {
+        const safe = safeImageUrl(url);
+        if (safe && !el.querySelector('img')) showImage(el, safe);
+      }, () => {});
+    });
   }
+}
+
+// Un solo osservatore per tutte le tessere; senza IntersectionObserver si parte subito.
+let visibility = null;
+const pending = new WeakMap();
+
+function whenVisible(el, fn) {
+  if (typeof IntersectionObserver !== 'function') {
+    fn();
+    return;
+  }
+  if (!visibility) {
+    visibility = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        visibility.unobserve(entry.target);
+        const run = pending.get(entry.target);
+        pending.delete(entry.target);
+        run?.();
+      }
+    }, { rootMargin: '200px' });
+  }
+  pending.set(el, fn);
+  visibility.observe(el);
 }
 
 // Logo delle radio italiane (che non ne hanno) letto da Radio Browser: una volta per sessione,
