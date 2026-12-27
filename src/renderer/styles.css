@@ -1,0 +1,379 @@
+/* Xtreme Radio — grafica "Sintonia". */
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('fonts/Archivo%5Bwdth%2Cwght%5D.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --aluminium: #D7DADD;
+  --panel: #E6E8EA;
+  --ink: #1C1D1F;
+  --grey: #55595F;
+  --signal: #FF5B1F;
+  --muted: #6E737A;
+  --rail: #B4B8BD;
+  --pad: 24px;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: var(--aluminium);
+  color: var(--ink);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: 14px;
+  font-stretch: 100%;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; }
+
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Barra: marchio, schede, ricerca. */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px var(--pad) 0;
+  flex: none;
+}
+
+.brand {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: .01em;
+  text-transform: uppercase; /* marchio: logo, non etichetta */
+  white-space: nowrap;
+}
+
+.tabs { display: flex; gap: 4px; margin-left: 14px; }
+
+.tab {
+  border: 0;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--grey);
+  transition: background-color .15s, color .15s;
+}
+.tab:hover { color: var(--ink); background: rgba(28, 29, 31, .06); }
+.tab[aria-selected='true'] { background: var(--ink); color: #E9EBED; }
+
+.search {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 0 14px;
+  height: 34px;
+  transition: box-shadow .15s;
+}
+.search:focus-within { box-shadow: 0 0 0 2px var(--signal); }
+.search-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.search input {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  font-size: 13px;
+  outline: none;
+  user-select: text;
+}
+.search input::placeholder { color: #7A7F86; }
+.search input::-webkit-search-cancel-button { cursor: pointer; }
+
+.icon-button {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  transition: background-color .15s;
+}
+.icon-button:hover { background: #F0F1F3; }
+.icon-button svg { width: 17px; height: 17px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+
+/* Radio in onda: nome grande, città e genere, indicatore. */
+.now {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  padding: 20px var(--pad) 0;
+  flex: none;
+  min-width: 0;
+}
+
+.now-name {
+  margin: 0;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 64px;
+  line-height: .9;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.now-meta {
+  margin: 0;
+  padding-bottom: 7px;
+  font-size: 13px;
+  color: var(--grey);
+  white-space: nowrap;
+  flex: none;
+}
+.now-status { display: block; color: var(--ink); font-weight: 600; }
+
+.onair {
+  margin-left: auto;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  flex: none;
+  color: var(--grey);
+}
+.onair i { width: 9px; height: 9px; border-radius: 50%; background: #9EA3A9; }
+.onair[data-state='on'] { color: var(--ink); }
+.onair[data-state='on'] i {
+  background: var(--signal);
+  box-shadow: 0 0 10px var(--signal);
+  animation: blink 1.6s infinite;
+}
+@keyframes blink { 50% { opacity: .35; } }
+
+/* Scala delle frequenze. */
+.dial {
+  position: relative;
+  flex: none;
+  height: 132px;
+  margin: 18px var(--pad) 0;
+  background: var(--ink);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, .55), 0 1px 0 rgba(255, 255, 255, .6);
+}
+.dial-ticks {
+  position: absolute;
+  left: 0; right: 0; top: 16px;
+  height: 34px;
+  background: repeating-linear-gradient(90deg, #5B5F66 0 1px, transparent 1px 12px);
+}
+.dial-ticks-major {
+  height: 18px;
+  background: repeating-linear-gradient(90deg, #C9CDD2 0 2px, transparent 2px 60px);
+}
+.dial-wave {
+  position: absolute;
+  left: 0; right: 0; top: 30px;
+  width: 100%;
+  height: 70px;
+  z-index: 2;
+  overflow: visible;
+}
+.dial-labels {
+  position: absolute;
+  left: 0; right: 0; bottom: 14px;
+  display: flex;
+  justify-content: space-around;
+  font-size: 11.5px;
+  font-stretch: 75%;
+  color: #8C9198;
+  white-space: nowrap;
+}
+.dial-labels span { flex: 1 1 0; text-align: center; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+.dial-labels span.on { color: var(--signal); font-weight: 700; }
+.dial-needle {
+  position: absolute;
+  top: 8px; bottom: 8px;
+  left: var(--needle, 50%);
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--signal);
+  border-radius: 2px;
+  box-shadow: 0 0 12px var(--signal);
+  z-index: 3;
+  transition: left .35s cubic-bezier(.3, .7, .2, 1);
+}
+
+/* Griglia delle stazioni. */
+.grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px var(--pad) 20px;
+  scrollbar-gutter: stable;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+.grid::-webkit-scrollbar { width: 10px; }
+.grid::-webkit-scrollbar-thumb { background: #B9BDC2; border-radius: 10px; border: 3px solid var(--aluminium); }
+.grid::-webkit-scrollbar-thumb:hover { background: #A2A7AD; }
+
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+  gap: 12px;
+}
+
+.tile-item { position: relative; }
+
+.tile {
+  display: block;
+  height: 100%;
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s, background-color .15s;
+}
+.tile:hover { background: #ECEEF0; transform: translateY(-1px); box-shadow: 0 6px 16px -8px rgba(28, 29, 31, .35); }
+.tile:active { transform: translateY(0); }
+.tile[aria-current='true'] { box-shadow: 0 0 0 2px var(--signal); background: #EEF0F1; }
+
+.tile-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.7;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  overflow: hidden;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 15px;
+  line-height: 1.05;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);
+}
+.tile-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 10px; }
+.tile-name { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-city { display: block; color: #7A7F86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tile-fav {
+  position: absolute;
+  top: 14px; right: 14px;
+  width: 28px; height: 28px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(28, 29, 31, .55);
+  opacity: 0;
+  transition: opacity .15s, background-color .15s;
+}
+.tile-fav svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linejoin: round; }
+.tile-item:hover .tile-fav, .tile-fav:focus-visible, .tile-fav[aria-pressed='true'] { opacity: 1; }
+.tile-fav:hover { background: rgba(28, 29, 31, .8); }
+.tile-fav[aria-pressed='true'] svg { fill: var(--signal); stroke: var(--signal); }
+
+.grid-message {
+  margin: 36px auto 0;
+  max-width: 420px;
+  text-align: center;
+  color: var(--grey);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.grid-message b { display: block; color: var(--ink); font-size: 22px; font-stretch: 75%; font-weight: 700; margin-bottom: 4px; }
+
+/* Comandi: manopola e volume. */
+.controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px var(--pad) 16px;
+  border-top: 1px solid rgba(28, 29, 31, .08);
+}
+
+.knob {
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, #4A4D52, var(--ink) 70%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .15);
+  transition: transform .1s, box-shadow .15s;
+}
+.knob:hover { box-shadow: 0 6px 14px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .2); }
+.knob:active { transform: scale(.96); }
+.knob svg { width: 18px; height: 18px; fill: #E9EBED; grid-area: 1 / 1; }
+.knob .knob-pause, .knob[data-state='playing'] .knob-play { display: none; }
+.knob[data-state='playing'] .knob-pause { display: block; }
+
+.volume { display: flex; align-items: center; gap: 10px; }
+.volume-icon { width: 18px; height: 18px; fill: none; stroke: var(--grey); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.volume-icon .fill { fill: var(--grey); }
+
+#volume {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 150px;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+  --vol: 70%;
+}
+#volume::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--ink) 0 var(--vol), var(--rail) var(--vol) 100%);
+}
+#volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  transition: transform .1s;
+}
+#volume:hover::-webkit-slider-thumb { transform: scale(1.15); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

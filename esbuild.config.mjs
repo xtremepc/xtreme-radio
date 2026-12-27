@@ -21,7 +21,9 @@ await build({
   external: ['electron'],
 });
 
-cpSync('src/renderer/index.html', 'dist/renderer/index.html');
+for (const file of ['index.html', 'styles.css']) {
+  cpSync(`src/renderer/${file}`, `dist/renderer/${file}`);
+}
 for (const dir of ['css', 'fonts', 'locales']) {
   const from = `src/renderer/${dir}`;
   if (existsSync(from)) cpSync(from, `dist/renderer/${dir}`, { recursive: true });

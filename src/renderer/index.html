@@ -3,10 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src *; img-src * data:; connect-src *; style-src 'self' 'unsafe-inline'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Xtreme Radio</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="app"></div>
+  <div class="app">
+    <header class="top">
+      <div class="brand" data-i18n="app.name">Xtreme Radio</div>
+      <nav id="tabs" class="tabs" role="tablist" data-i18n-label="tabs.label">
+        <button type="button" role="tab" id="tab-italy" class="tab" data-tab="italy" aria-selected="true" aria-controls="grid" data-i18n="tabs.italy"></button>
+        <button type="button" role="tab" id="tab-world" class="tab" data-tab="world" aria-selected="false" aria-controls="grid" tabindex="-1" data-i18n="tabs.world"></button>
+        <button type="button" role="tab" id="tab-favorites" class="tab" data-tab="favorites" aria-selected="false" aria-controls="grid" tabindex="-1" data-i18n="tabs.favorites"></button>
+        <button type="button" role="tab" id="tab-genres" class="tab" data-tab="genres" aria-selected="false" aria-controls="grid" tabindex="-1" data-i18n="tabs.genres"></button>
+      </nav>
+      <label class="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+        <input id="search" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="search.placeholder" data-i18n-label="search.label">
+      </label>
+      <button id="settings" type="button" class="icon-button" data-i18n-label="toolbar.settings" data-i18n-title="toolbar.settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+      </button>
+    </header>
+
+    <section class="now" aria-live="polite">
+      <h1 id="now-name" class="now-name"></h1>
+      <p id="now-meta" class="now-meta"><b class="now-status"></b><span class="now-detail"></span></p>
+      <div id="onair" class="onair" data-state="off"><i aria-hidden="true"></i><span class="onair-text"></span></div>
+    </section>
+
+    <div id="dial" class="dial" role="group" data-i18n-label="dial.label">
+      <div class="dial-ticks" aria-hidden="true"></div>
+      <div class="dial-ticks dial-ticks-major" aria-hidden="true"></div>
+      <!-- Qui scorrerà l'onda del suono reale, dietro la lancetta. -->
+      <svg class="dial-wave" viewBox="0 0 800 70" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+      <div class="dial-labels"></div>
+      <div class="dial-needle" aria-hidden="true"></div>
+    </div>
+
+    <main id="grid" class="grid" role="tabpanel" aria-labelledby="tab-italy"></main>
+
+    <footer class="controls" data-i18n-label="controls.label">
+      <button id="play" type="button" class="knob" data-state="paused" data-i18n-label="controls.play">
+        <svg class="knob-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+        <svg class="knob-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+      </button>
+      <div class="volume">
+        <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.7" data-i18n-label="controls.volume">
+      </div>
+    </footer>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>
