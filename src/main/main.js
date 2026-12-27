@@ -1,8 +1,9 @@
 const path = require('node:path');
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, session } = require('electron');
 const { resolveDataDir } = require('./paths');
 
 const { registerAppIpc } = require('./ipc');
+const { withCors } = require('./cors');
 
 app.setPath('userData', resolveDataDir({
   platform: process.platform,
@@ -34,6 +35,11 @@ function createWindow() {
 
 app.whenReady().then(() => {
   registerAppIpc();
+  // L'onda legge il suono degli stream: serve il permesso CORS su media e xhr.
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const open = details.resourceType === 'media' || details.resourceType === 'xhr';
+    callback({ responseHeaders: open ? withCors(details.responseHeaders) : details.responseHeaders });
+  });
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

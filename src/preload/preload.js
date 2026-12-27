@@ -19,5 +19,6 @@ contextBridge.exposeInMainWorld('xr', {
     byUuid: (uuid) => call('rb:byUuid', uuid),
     click: (uuid) => call('rb:click', uuid),
   },
+  resolve: (url) => call('resolve', url),
   openExternal: (url) => call('openExternal', url),
 });

@@ -2,6 +2,7 @@ const path = require('node:path');
 const { app, ipcMain, shell } = require('electron');
 const { createStore } = require('./store');
 const { createRadioBrowser } = require('./radiobrowser');
+const { resolveStream } = require('./playlist');
 
 // Lega ogni funzione al canale `xr:<nome>`.
 function registerIpc(handlers) {
@@ -36,6 +37,10 @@ function registerAppIpc() {
     'rb:countries': rbCall(() => rb.countries()),
     'rb:byUuid': rbCall((uuid) => rb.byUuid(String(uuid))),
     'rb:click': (uuid) => rb.click(String(uuid)),
+    resolve: async (url) => {
+      if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return [];
+      return resolveStream(url);
+    },
     'store:get': () => store.get(),
     'store:set': (patch) => store.set(patch && typeof patch === 'object' ? patch : {}),
     'app:info': () => ({ version: app.getVersion(), locale: app.getLocale() }),
