@@ -28,6 +28,15 @@ describe('parsePlaylist', () => {
   });
 });
 
+describe('parsePlaylist schemi', () => {
+  it('tiene solo indirizzi http: e https:', () => {
+    const pls = '[playlist]\nFile1=file:///etc/passwd\nFile2=javascript:alert(1)\nFile3=https://ok.example/a\n';
+    expect(parsePlaylist(pls, 'http://h/x.pls')).toEqual(['https://ok.example/a']);
+    const m3u = 'data:audio/mp3;base64,AAAA\nftp://h/x.mp3\nhttp://ok.example/b\n';
+    expect(parsePlaylist(m3u, 'http://h/x.m3u')).toEqual(['http://ok.example/b']);
+  });
+});
+
 describe('parsePlaylist percorsi con query', () => {
   it('accetta righe M3U relative con query string', () => {
     expect(parsePlaylist('#EXTM3U\n/stream?x=1\n', 'http://h/a.m3u')).toEqual(['http://h/stream?x=1']);

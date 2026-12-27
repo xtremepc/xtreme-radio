@@ -36,8 +36,14 @@ export function createSettingsDialog({
 
   opener.addEventListener('click', open);
   root.getElementById('settings-close').addEventListener('click', () => dialog.close());
-  // Un clic sullo sfondo (fuori dal riquadro) chiude, come Esc.
-  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  // Un clic sullo sfondo (fuori dal riquadro) chiude, come Esc. Il bordo interno del
+  // riquadro ha come target il dialog stesso: conta solo un clic fuori dal suo rettangolo.
+  dialog.addEventListener('click', (e) => {
+    if (e.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) dialog.close();
+  });
   dialog.addEventListener('close', () => opener.focus());
   dialog.querySelectorAll('a[data-external]').forEach((a) => {
     a.addEventListener('click', (e) => {

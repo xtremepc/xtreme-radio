@@ -2,6 +2,7 @@
 const SERVERS_URL = 'https://all.api.radio-browser.info/json/servers';
 const FALLBACK_SERVERS = ['de1.api.radio-browser.info', 'fi1.api.radio-browser.info'];
 const TIMEOUT_MS = 8000;
+const SERVERS_TTL_MS = 10 * 60_000; // l'elenco dei server, anche quello di riserva, vale 10 minuti
 
 // Otto colori scuri e saturi, scelti con hash stabile dal nome.
 const PALETTE = ['#7A1F2B', '#1F4E79', '#2E6B3A', '#6B2E7A', '#8A4B12', '#0F5F62', '#4A3A8C', '#8C2F5A'];
@@ -45,28 +46,37 @@ function normalizeRbStation(raw) {
 // servers: elenco fisso di indirizzi (es. 'http://127.0.0.1:9' nei test); senza, si chiede a all.api.
 function createRadioBrowser({
   fetch: fetchFn = globalThis.fetch, userAgent, fallbackServers = FALLBACK_SERVERS, random = Math.random, servers: fixed = null,
+  now = Date.now,
 } = {}) {
   const headers = { 'User-Agent': userAgent };
-  let serverList = fixed && fixed.length ? [...fixed] : null;
+  const fixedList = fixed && fixed.length ? [...fixed] : null;
+  let serverList = null;
+  let serverListAt = 0;
 
   const request = (url) => fetchFn(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
 
+  // Senza cache, con all.api giù ogni richiesta aspetterebbe fino a 8 s prima dei server di riserva.
   async function servers() {
-    if (serverList) return serverList;
+    if (fixedList) return fixedList;
+    if (serverList && now() - serverListAt < SERVERS_TTL_MS) return serverList;
+    let list;
     try {
       const res = await request(SERVERS_URL);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const names = [...new Set((await res.json()).map((s) => s && s.name).filter(Boolean))];
       if (!names.length) throw new Error('elenco vuoto');
-      serverList = names;
+      list = names;
     } catch {
-      return [...fallbackServers];
+      list = [...fallbackServers];
     }
+    serverList = list;
+    serverListAt = now();
     return serverList;
   }
 
-  // Prova i server in ordine casuale finché uno risponde.
-  async function get(path, params) {
+  // Prova i server in ordine casuale finché uno risponde con dati validi
+  // (un 200 con un corpo che non è un elenco conta come guasto).
+  async function get(path, params, { list = true } = {}) {
     const order = [...(await servers())]
       .map((s) => [random(), s])
       .sort((a, b) => a[0] - b[0])
@@ -77,7 +87,9 @@ function createRadioBrowser({
         const base = host.includes('://') ? host : `https://${host}`;
         const res = await request(`${base}${path}${qs}`);
         if (!res.ok) continue;
-        return await res.json();
+        const body = await res.json();
+        if (list && !Array.isArray(body)) continue;
+        return body;
       } catch {
         // prossimo server
       }
@@ -109,7 +121,7 @@ function createRadioBrowser({
     },
     async click(uuid) {
       try {
-        await get(`/json/url/${encodeURIComponent(uuid)}`);
+        await get(`/json/url/${encodeURIComponent(uuid)}`, undefined, { list: false });
       } catch {
         // il conteggio dei click è facoltativo
       }

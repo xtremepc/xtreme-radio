@@ -73,7 +73,9 @@ export function createPlayer({
     detachHls();
     if (isHlsUrl(url) && Hls?.isSupported()) {
       // Solo audio: niente sottotitoli né tracce di metadati, che la CSP bloccherebbe.
+      // Niente worker: la CSP non permette worker da blob:, e per l'audio non serve.
       hls = new Hls({
+        enableWorker: false,
         enableWebVTT: false,
         enableCEA708Captions: false,
         enableID3MetadataCues: false,
@@ -123,10 +125,20 @@ export function createPlayer({
     });
   }
 
+  // Il conteggio di Radio Browser parte solo quando la stazione suona davvero, una volta per ascolto.
+  function countClick(sess) {
+    const st = sess.station;
+    if (sess.counted || st.source !== 'rb' || !st.rbUuid || !click) return;
+    sess.counted = true;
+    // Facoltativo: un errore non ferma l'ascolto.
+    try { Promise.resolve(click(st.rbUuid)).catch(() => {}); } catch { /* facoltativo */ }
+  }
+
   function start(sess, url) {
     load(url);
     return waitFor(sess, ({ on, onFatal, after, finish }) => {
       on('playing', () => {
+        countClick(sess);
         emit('playing');
         finish('playing');
       });
@@ -170,8 +182,9 @@ export function createPlayer({
     let refreshed = false;
     for (;;) {
       if (!queue.length) {
-        // Radio Browser: l'indirizzo salvato può essere vecchio, se ne chiede uno aggiornato.
-        if (refreshed || st.source !== 'rb' || !st.rbUuid || !byUuid) break;
+        // Ultima risorsa per ogni stazione con rbUuid (anche le italiane):
+        // l'indirizzo salvato può essere vecchio, se ne chiede uno aggiornato a Radio Browser.
+        if (refreshed || !st.rbUuid || !byUuid) break;
         refreshed = true;
         let fresh = null;
         try { fresh = await byUuid(st.rbUuid); } catch { /* resta null */ }
@@ -189,6 +202,7 @@ export function createPlayer({
         if ((await playUrl(sess, url)) === 'cancelled') return;
       }
     }
+    if (session !== sess) return;
     clearAudio();
     session = null;
     emit('error', new Error(`Nessun indirizzo funzionante per ${st.name}`));
@@ -204,16 +218,18 @@ export function createPlayer({
   function play(st) {
     cancel();
     station = st;
-    const sess = { cancelled: false, aborts: new Set() };
+    const sess = { cancelled: false, aborts: new Set(), station: st, counted: false };
     session = sess;
     audio.crossOrigin = 'anonymous';
     ensureAudioGraph();
-    if (st.source === 'rb' && st.rbUuid && click) {
-      // Il conteggio di Radio Browser è facoltativo: un errore non ferma l'ascolto.
-      try { Promise.resolve(click(st.rbUuid)).catch(() => {}); } catch { /* facoltativo */ }
-    }
     emit('loading');
-    run(sess, st);
+    // Un errore imprevisto non deve lasciare il lettore fermo in caricamento.
+    run(sess, st).catch(() => {
+      if (session !== sess) return;
+      clearAudio();
+      session = null;
+      emit('error', new Error('player'));
+    });
   }
 
   function stop() {

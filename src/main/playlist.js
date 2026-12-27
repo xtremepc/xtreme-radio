@@ -11,9 +11,11 @@ function pathOf(url) {
   }
 }
 
+// Solo indirizzi web: file:, data:, javascript: e simili non arrivano al lettore.
 function absolute(ref, baseUrl) {
   try {
-    return new URL(ref, baseUrl).href;
+    const url = new URL(ref, baseUrl);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
   } catch {
     return null;
   }

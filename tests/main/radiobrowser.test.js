@@ -62,6 +62,59 @@ describe('radiobrowser', () => {
     expect((await rb2.servers()).sort()).toEqual(['de1.api.radio-browser.info', 'fi1.api.radio-browser.info']);
   });
 
+  it('elenco server di riserva tenuto in memoria per 10 minuti, poi richiesto di nuovo', async () => {
+    let now = 1_000_000;
+    let serverCalls = 0;
+    const f = fakeFetch([
+      [SERVERS, () => { serverCalls += 1; throw new Error('down'); }],
+      ['https://', () => json([])],
+    ]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x', now: () => now });
+    await rb.search({});
+    await rb.tags(5);
+    expect(serverCalls).toBe(1);
+    now += 9 * 60_000;
+    await rb.countries();
+    expect(serverCalls).toBe(1);
+    now += 2 * 60_000;
+    await rb.countries();
+    expect(serverCalls).toBe(2);
+  });
+
+  it('elenco server buono tenuto in memoria per 10 minuti', async () => {
+    let now = 0;
+    let serverCalls = 0;
+    const f = fakeFetch([
+      [SERVERS, () => { serverCalls += 1; return json([{ name: 'de1.api.radio-browser.info' }]); }],
+      ['https://', () => json([])],
+    ]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x', now: () => now });
+    await rb.servers();
+    await rb.servers();
+    expect(serverCalls).toBe(1);
+    now += 11 * 60_000;
+    await rb.servers();
+    expect(serverCalls).toBe(2);
+  });
+
+  it('risposta 200 che non è un elenco: si prova il server successivo', async () => {
+    const f = fakeFetch([
+      serversRoute,
+      ['https://de1.', () => json({ error: 'maintenance' })],
+      ['https://fi1.', () => json([{ stationuuid: 'u5', name: 'E', url: 'e' }])],
+    ]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x', random: () => 0 });
+    const res = await rb.search({ name: 'e' });
+    expect(res[0].rbUuid).toBe('u5');
+    expect(f.calls.some((c) => c.url.startsWith('https://de1.') && c.url.includes('/stations/search'))).toBe(true);
+  });
+
+  it('elenco server che non è un array: si usano i server di riserva', async () => {
+    const f = fakeFetch([[SERVERS, () => json({ nope: true })]]);
+    const rb = createRadioBrowser({ fetch: f, userAgent: 'x' });
+    expect((await rb.servers()).sort()).toEqual(['de1.api.radio-browser.info', 'fi1.api.radio-browser.info']);
+  });
+
   it('primo server in errore: riprova sul successivo', async () => {
     const f = fakeFetch([
       serversRoute,

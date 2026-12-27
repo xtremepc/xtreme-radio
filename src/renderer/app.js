@@ -134,11 +134,24 @@ async function toggleFavorite(station) {
   } catch { /* resta il valore in memoria: si riprova al prossimo cambio */ }
 }
 
+// Le radio italiane salvate (preferite, recenti, ultima) possono avere indirizzi vecchi:
+// vale sempre la versione dell'elenco caricato, che può essere stato corretto da remoto.
+function freshStation(station) {
+  if (station?.source !== 'it') return station;
+  return state.italian?.find((s) => s.id === station.id) ?? station;
+}
+
 function play(station) {
+  station = freshStation(station);
   state.current = station;
   view?.setCurrent(station.id);
   renderDial(visibleStations());
   player.play(station);
+}
+
+// Recenti e ultima stazione si aggiornano solo quando la radio suona davvero,
+// non mentre si gira la scala passando sopra le stazioni.
+function remember(station) {
   state.recents = [station, ...state.recents.filter((s) => s.id !== station.id)].slice(0, MAX_RECENTS);
   xr.store.set({ lastStation: station, recents: state.recents }).catch(() => {});
 }
@@ -162,8 +175,10 @@ async function onReport(station) {
 }
 
 function onPlayerState(playback) {
+  const before = state.playback;
   state.playback = playback;
   const { state: now, station } = playback;
+  if (now === 'playing' && !(before.state === 'playing' && before.station === station)) remember(station);
   showStation(station, now);
   const active = isActive();
   setOnAir(now === 'playing');
@@ -315,6 +330,7 @@ function openGenre(name) {
 }
 
 function setupViews(lang) {
+  world?.destroy();
   resolveFavicon = createFaviconResolver({ byUuid: xr.rb.byUuid, concurrency: 4 });
   world = createWorldView($('grid'), {
     rb: xr.rb,
@@ -362,7 +378,11 @@ async function loadItalian() {
   if (state.tab === 'italy') renderView();
   try {
     const list = (await xr.italian.list(lang)).stations;
-    if (token === italianToken) state.italian = list;
+    if (token === italianToken) {
+      state.italian = list;
+      state.current = freshStation(state.current);
+      if (!state.playback.station) showStation(state.current);
+    }
   } catch {
     if (token === italianToken) state.italianFailed = true;
   }

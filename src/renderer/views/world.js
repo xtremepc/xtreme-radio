@@ -239,5 +239,11 @@ export function createWorldView(container, {
     },
     stations: () => stations,
     setCurrent(id) { grid?.setCurrent(id); },
+    // Quando la vista viene sostituita (cambio lingua): niente osservatore né risposte orfane.
+    destroy() {
+      clearTimeout(timer);
+      seq += 1;
+      observer?.disconnect();
+    },
   };
 }

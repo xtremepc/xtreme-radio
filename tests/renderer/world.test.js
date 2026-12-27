@@ -15,7 +15,7 @@ class FakeObserver {
   constructor(cb) { this.cb = cb; this.targets = new Set(); observers.push(this); }
   observe(el) { this.targets.add(el); }
   unobserve(el) { this.targets.delete(el); }
-  disconnect() { this.targets.clear(); }
+  disconnect() { this.targets.clear(); this.disconnected = true; }
   fire() { this.cb([...this.targets].map((target) => ({ target, isIntersecting: true }))); }
 }
 const scrollToEnd = () => observers.forEach((o) => o.fire());
@@ -37,6 +37,26 @@ const makeRb = (search) => ({
 const make = (rb, extra = {}) => createWorldView(container, { rb, t, onPlay: vi.fn(), debounceMs: 0, ...extra });
 
 describe('createWorldView', () => {
+  it('destroy() scollega la sentinella e ignora le risposte in arrivo', async () => {
+    let release;
+    const rb = makeRb(async ({ offset }) => (offset === 0 ? page(0) : new Promise((r) => { release = () => r(page(offset)); })));
+    const onResults = vi.fn();
+    const view = make(rb, { onResults });
+    view.mount();
+    await flush();
+    const [observer] = observers;
+    expect(observer.targets.size).toBe(1);
+    scrollToEnd();
+    await flush();
+    view.destroy();
+    expect(observer.targets.size).toBe(0);
+    expect(observer.disconnected).toBe(true);
+    const calls = onResults.mock.calls.length;
+    release();
+    await flush();
+    expect(onResults).toHaveBeenCalledTimes(calls);
+  });
+
   it('mostra i risultati nella griglia', async () => {
     const rb = makeRb(async ({ offset }) => page(offset, 3));
     const view = make(rb);

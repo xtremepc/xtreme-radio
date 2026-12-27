@@ -35,7 +35,8 @@ function fakeHls({ supported = true } = {}) {
   class Hls {
     static isSupported() { return supported; }
 
-    constructor() {
+    constructor(config) {
+      this.config = config;
       this.handlers = {};
       this.destroyed = false;
       instances.push(this);
@@ -179,7 +180,20 @@ describe('createPlayer', () => {
     expect(lastState().state).toBe('error');
   });
 
-  it('stazione it: non chiede byUuid', async () => {
+  it('stazione it con rbUuid: se tutti gli indirizzi falliscono, byUuid ne dà uno funzionante', async () => {
+    const byUuid = vi.fn(async () => station({ source: 'rb', streams: ['http://rb/fresh'] }));
+    const player = setup({ byUuid });
+    player.play(station({ rbUuid: 'u-it', streams: ['http://a/1.mp3'] }));
+    await flush();
+    audio.emit('error');
+    await flush();
+    expect(byUuid).toHaveBeenCalledWith('u-it');
+    expect(audio.src).toBe('http://rb/fresh');
+    audio.emit('playing');
+    expect(lastState().state).toBe('playing');
+  });
+
+  it('stazione senza rbUuid: non chiede byUuid', async () => {
     const byUuid = vi.fn(async () => null);
     const player = setup({ byUuid });
     player.play(station({ streams: ['http://a/1.mp3'] }));
@@ -278,6 +292,7 @@ describe('createPlayer', () => {
     expect(instances).toHaveLength(1);
     expect(instances[0].url).toBe('https://x/live/index.m3u8?token=1');
     expect(instances[0].media).toBe(audio);
+    expect(instances[0].config.enableWorker).toBe(false); // la CSP non ammette worker da blob:
     expect(audio.srcHistory).toEqual([]);
     audio.emit('playing');
     expect(lastState().state).toBe('playing');
@@ -312,7 +327,25 @@ describe('createPlayer', () => {
     expect(audio.src).toBe('http://a/1.mp3');
   });
 
-  it('play su stazione rb chiama click(rbUuid) una volta', async () => {
+  it('stazione rb: click(rbUuid) una volta sola, quando arriva il suono', async () => {
+    const click = vi.fn(async () => {});
+    const player = setup({ click });
+    player.play(station({ source: 'rb', rbUuid: 'u-9' }));
+    await flush();
+    expect(click).not.toHaveBeenCalled();
+    audio.emit('error');
+    await flush();
+    expect(click).not.toHaveBeenCalled();
+    audio.emit('playing');
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(click).toHaveBeenCalledWith('u-9');
+    audio.emit('error'); // interruzione: nuovo tentativo sullo stesso stream
+    await flush();
+    audio.emit('playing');
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('stazione rb che non suona mai: nessun click', async () => {
     const click = vi.fn(async () => {});
     const player = setup({ click });
     player.play(station({ source: 'rb', rbUuid: 'u-9' }));
@@ -321,16 +354,22 @@ describe('createPlayer', () => {
     await flush();
     audio.emit('error');
     await flush();
-    expect(click).toHaveBeenCalledTimes(1);
-    expect(click).toHaveBeenCalledWith('u-9');
+    expect(lastState().state).toBe('error');
+    expect(click).not.toHaveBeenCalled();
   });
 
-  it('play su stazione it non chiama click', async () => {
-    const click = vi.fn();
-    const player = setup({ click });
-    player.play(station());
+  it('un errore imprevisto nei tentativi porta a error, non resta in loading', async () => {
+    class BrokenHls {
+      static isSupported() { return true; }
+
+      constructor() { throw new Error('hls rotto'); }
+    }
+    BrokenHls.Events = { ERROR: 'hlsError' };
+    const player = setup({ Hls: BrokenHls });
+    player.play(station({ streams: ['http://a/live.m3u8'] }));
     await flush();
-    expect(click).not.toHaveBeenCalled();
+    expect(lastState().state).toBe('error');
+    expect(lastState().error).toBeInstanceOf(Error);
   });
 
   it('un click che fallisce non ferma la riproduzione', async () => {
