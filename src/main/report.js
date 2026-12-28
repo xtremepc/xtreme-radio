@@ -1,5 +1,5 @@
 // Segnalazione di una radio italiana che non risponde.
-const REPORT_URL = 'https://www.xtremepc.it/radio/segnala.php';
+const REPORT_URL = 'https://xtremepc.it/radio/segnala.php';
 const TIMEOUT_MS = 8000;
 
 const text = (value, max) => String(value ?? '').slice(0, max);

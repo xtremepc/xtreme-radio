@@ -2,7 +2,7 @@
 
 Radio in streaming per Windows e Mac. Le principali radio italiane sono già pronte; le altre arrivano da [Radio Browser](https://www.radio-browser.info/), con ricerca, generi e preferiti. Interfaccia in italiano e in inglese.
 
-Download e novità: <https://www.xtremepc.it/radio/>
+Download e novità: <https://xtremepc.it/download#xtreme-radio>
 
 ## Primo avvio
 
@@ -39,7 +39,7 @@ Su GitHub il workflow **Pacchetti** costruisce Windows e Mac a ogni tag `v*` (o 
 
 ## Aggiornare le radio italiane
 
-L'app legge `https://www.xtremepc.it/radio/italiane.json` e lo usa se la sua `revision` è più alta di quella inclusa nell'app. Senza rete usa l'ultima copia scaricata o quella inclusa.
+L'app legge `https://xtremepc.it/radio/italiane.json` e lo usa se la sua `revision` è più alta di quella inclusa nell'app. Senza rete usa l'ultima copia scaricata o quella inclusa.
 
 1. Modifica `data/italiane.json` e aumenta `revision` di 1.
 2. Verifica gli stream: `npm run check-streams` (oppure solo alcune radio: `npm run check-streams -- rai-radio1 rtl-1025`).

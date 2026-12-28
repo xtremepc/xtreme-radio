@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { colorFor } = require('./radiobrowser');
 
-const REMOTE_URL = 'https://www.xtremepc.it/radio/italiane.json';
+const REMOTE_URL = 'https://xtremepc.it/radio/italiane.json';
 const TIMEOUT_MS = 5000;
 
 const isHttpUrl = (u) => {

@@ -17,7 +17,8 @@ files:
 mac:
   target:
     - target: dmg
-      arch: [arm64, x64]
+      # universal = un solo .dmg per Apple Silicon e Intel (è quello della pagina Download del sito)
+      arch: [arm64, x64, universal]
   category: public.app-category.music
   icon: build/icon.png
   # Nessun certificato: firma ad hoc ("-"). Senza firma (null) il pacchetto non supera

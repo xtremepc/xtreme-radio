@@ -31,15 +31,11 @@ async function startServer() {
 }
 
 describe('file del sito', () => {
-  it('LICENZA.txt del sito è uguale a quella dell\'app', () => {
-    expect(readFileSync(join(SITE, 'LICENZA.txt')).equals(readFileSync(resolve(__dirname, '../../LICENZA.txt')))).toBe(true);
-  });
-
   it('italiane.json è uguale a data/italiane.json', () => {
     expect(readFileSync(join(SITE, 'italiane.json')).equals(readFileSync(resolve(__dirname, '../../data/italiane.json')))).toBe(true);
   });
   it('version.json è valido', () => {
-    expect(JSON.parse(readFileSync(join(SITE, 'version.json'), 'utf8'))).toEqual({ version: '0.1.0', url: 'https://www.xtremepc.it/radio/' });
+    expect(JSON.parse(readFileSync(join(SITE, 'version.json'), 'utf8'))).toEqual({ version: '0.1.1', url: 'https://xtremepc.it/download#xtreme-radio' });
   });
 });
 
@@ -124,6 +120,25 @@ describe.skipIf(!hasPhp)('segnala.php', () => {
       }
       expect(codes.filter((c) => c === 200)).toHaveLength(20);
       expect(codes.slice(-2)).toEqual([429, 429]);
+    } finally { f.stop(); }
+  });
+
+  it('dietro il proxy conta l\'IP vero (X-Forwarded-For), non quello del proxy', async () => {
+    const f = await startServer();
+    const send = (ip, i) => fetch(`${f.base}/segnala.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+      body: JSON.stringify(payload({ stationId: `it:p${i}` })),
+    }).then((r) => r.status);
+    try {
+      const a = [];
+      for (let i = 0; i < 21; i++) a.push(await send('203.0.113.7', i));
+      expect(a.slice(0, 20).every((c) => c === 200)).toBe(true);
+      expect(a[20]).toBe(429);
+      // un altro visitatore dietro lo stesso proxy non è bloccato
+      expect(await send('198.51.100.9', 99)).toBe(200);
+      // un indirizzo inventato a sinistra non aggira il limite: conta l'ultimo pubblico, aggiunto dal proxy
+      expect(await send('192.0.2.1, 203.0.113.7', 100)).toBe(429);
     } finally { f.stop(); }
   });
 

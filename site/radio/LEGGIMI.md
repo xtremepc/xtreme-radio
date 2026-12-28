@@ -1,21 +1,16 @@
 # File per il sito di Xtreme Radio
 
-Copia il contenuto di questa cartella in `https://www.xtremepc.it/radio/` (cartella `radio/` del sito).
+Questa cartella va nel sito come `radio/` (indirizzo `https://xtremepc.it/radio/`). Senza `www`: il certificato del sito copre solo `xtremepc.it`.
 
-- `index.html`, `assets/`: la pagina di download.
 - `version.json`, `italiane.json`: letti dall'app. `italiane.json` deve restare uguale a `data/italiane.json` (il test `tests/site/segnala.test.js` lo controlla).
 - `segnala.php`: riceve le segnalazioni. Serve PHP sul server.
 - `segnalazioni/`: deve essere scrivibile dal server. Il suo `.htaccess` blocca l'accesso dal web. Le segnalazioni finiscono in `segnalazioni/AAAA-MM.jsonl.php`.
+- `index.html`: rimanda alla pagina `https://xtremepc.it/download#xtreme-radio`, dove si scarica il programma.
+
+Il programma, la descrizione e la licenza si gestiscono dal backend del sito, sezione **Download**, come gli altri programmi gratuiti.
 
 Funziona sia con Apache sia con nginx. Anche se il server ignora `.htaccess`, i file privati (`.sale.php`, `limiti.php`, `AAAA-MM.jsonl.php`) sono PHP e iniziano con `<?php exit; ?>`: aprirli dal web non mostra nulla. Per leggere le segnalazioni scarica il file via FTP/SSH e ignora la prima riga: ogni riga successiva è un oggetto JSON (per esempio `tail -n +2 2027-01.jsonl.php`).
 
-I file da scaricare vanno nella stessa cartella di `index.html`, con questi nomi:
+Il sito sta dietro nginx e Varnish: `segnala.php` conta le segnalazioni per visitatore usando l'IP vero che il proxy mette in `X-Forwarded-For`, non quello del proxy.
 
-- `Xtreme-Radio-0.1.0-win-x64.zip`
-- `Xtreme-Radio-0.1.0-win-x64-portable.exe`
-- `Xtreme-Radio-0.1.0-mac-arm64.dmg`
-- `Xtreme-Radio-0.1.0-mac-x64.dmg`
-
-Se cambi versione, aggiorna `version.json` e i nomi nei link di `index.html`.
-
-`LICENZA.txt` è la licenza d'uso del programma: caricala insieme a `index.html` (la pagina la collega in fondo). Se modifichi la licenza, aggiorna anche la copia nella radice del repository dell'app.
+Quando esce una nuova versione: carica i nuovi file dal backend (sezione Download) e aggiorna il numero in `version.json`.

@@ -1,7 +1,8 @@
 // Controllo delle nuove versioni: un piccolo file sul sito, al massimo una volta al giorno.
-const VERSION_URL = 'https://www.xtremepc.it/radio/version.json';
-const SITE_PREFIX = 'https://www.xtremepc.it/';
-const DEFAULT_PAGE = 'https://www.xtremepc.it/radio/';
+// Il certificato del sito copre solo xtremepc.it: con www l'HTTPS non funziona.
+const VERSION_URL = 'https://xtremepc.it/radio/version.json';
+const SITE_PREFIX = 'https://xtremepc.it/';
+const DEFAULT_PAGE = 'https://xtremepc.it/download#xtreme-radio';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 5000;
 

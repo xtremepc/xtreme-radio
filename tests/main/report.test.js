@@ -13,7 +13,7 @@ describe('sendReport', () => {
     await sendReport({ ...base(fetch), password: 'x' });
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe(REPORT_URL);
-    expect(REPORT_URL).toBe('https://www.xtremepc.it/radio/segnala.php');
+    expect(REPORT_URL).toBe('https://xtremepc.it/radio/segnala.php');
     expect(init.method).toBe('POST');
     expect(init.headers['Content-Type']).toBe('application/json');
     expect(JSON.parse(init.body)).toEqual({

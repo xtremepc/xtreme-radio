@@ -31,18 +31,18 @@ describe('checkUpdate', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
   it('controlla se è passato un giorno', async () => {
-    const out = await run(reply({ version: '0.2.0', url: 'https://www.xtremepc.it/radio/' }), { lastCheck: 9 * DAY });
-    expect(out).toEqual({ available: true, version: '0.2.0', url: 'https://www.xtremepc.it/radio/' });
+    const out = await run(reply({ version: '0.2.0', url: 'https://xtremepc.it/download#xtreme-radio' }), { lastCheck: 9 * DAY });
+    expect(out).toEqual({ available: true, version: '0.2.0', url: 'https://xtremepc.it/download#xtreme-radio' });
   });
   it('nessuna novità → available false', async () => {
-    const out = await run(reply({ version: '0.1.0', url: 'https://www.xtremepc.it/radio/' }));
+    const out = await run(reply({ version: '0.1.0', url: 'https://xtremepc.it/download#xtreme-radio' }));
     expect(out.available).toBe(false);
   });
   it('un url fuori dal dominio viene sostituito con la pagina ufficiale', async () => {
     const out = await run(reply({ version: '0.2.0', url: 'https://evil.example/x' }));
-    expect(out).toEqual({ available: true, version: '0.2.0', url: 'https://www.xtremepc.it/radio/' });
-    const http = await run(reply({ version: '0.2.0', url: 'http://www.xtremepc.it/radio/' }));
-    expect(http.url).toBe('https://www.xtremepc.it/radio/');
+    expect(out).toEqual({ available: true, version: '0.2.0', url: 'https://xtremepc.it/download#xtreme-radio' });
+    const http = await run(reply({ version: '0.2.0', url: 'http://xtremepc.it/download#xtreme-radio' }));
+    expect(http.url).toBe('https://xtremepc.it/download#xtreme-radio');
   });
   it('risposta malformata, errore HTTP o di rete → null', async () => {
     expect(await run(reply({ nope: 1 }))).toBeNull();

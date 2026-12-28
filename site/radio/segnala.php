@@ -73,7 +73,20 @@ if (strlen($salt) < 32) {
     fwrite($sf, GUARD . $salt . "\n"); fflush($sf);
 }
 flock($sf, LOCK_UN); fclose($sf);
-$hash = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . $salt);
+// Il sito sta dietro nginx e Varnish: REMOTE_ADDR è il proxy (indirizzo locale o privato).
+// Solo in quel caso l'IP vero si prende da X-Forwarded-For, partendo da destra (l'ultimo
+// indirizzo pubblico l'ha aggiunto il nostro proxy; quelli a sinistra li può inventare il client).
+function client_ip(): string {
+    $remote = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $public = static fn(string $ip): bool => filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    if ($remote === '' || $public($remote)) return $remote;
+    $hops = array_reverse(array_map('trim', explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))));
+    foreach ($hops as $ip) {
+        if ($public($ip)) return $ip;
+    }
+    return $remote;
+}
+$hash = hash('sha256', client_ip() . '|' . $salt);
 
 // Limite per IP (hash): tiene gli orari delle ultime segnalazioni, scarta i vecchi.
 $rateFile = $dir . '/limiti.php';
