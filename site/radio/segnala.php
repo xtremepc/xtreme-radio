@@ -55,7 +55,15 @@ foreach (FIELDS as $name => $max) {
 }
 $row['date'] = gmdate('Y-m-d\TH:i:s\Z');
 
-$dir = __DIR__ . '/segnalazioni';
+// Nel sito xtremepc.it le segnalazioni vanno in storage/ (chiusa al web e mai svuotata dal deploy);
+// altrove (o se storage/ non c'è) restano in segnalazioni/ accanto a questo file.
+$storage = dirname(__DIR__) . '/storage';
+if (is_dir($storage) && is_writable($storage)) {
+    $dir = $storage . '/radio-segnalazioni';
+    if (!is_dir($dir)) @mkdir($dir, 0755);
+} else {
+    $dir = __DIR__ . '/segnalazioni';
+}
 if (!is_dir($dir) || !is_writable($dir)) fail(500, 'storage');
 
 // Sale lato server, creato al primo uso (scrittura sotto lock, poi rilettura).

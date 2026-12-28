@@ -4,7 +4,7 @@ Questa cartella va nel sito come `radio/` (indirizzo `https://xtremepc.it/radio/
 
 - `version.json`, `italiane.json`: letti dall'app. `italiane.json` deve restare uguale a `data/italiane.json` (il test `tests/site/segnala.test.js` lo controlla).
 - `segnala.php`: riceve le segnalazioni. Serve PHP sul server.
-- `segnalazioni/`: deve essere scrivibile dal server. Il suo `.htaccess` blocca l'accesso dal web. Le segnalazioni finiscono in `segnalazioni/AAAA-MM.jsonl.php`.
+- Segnalazioni: nel sito xtremepc.it finiscono in `storage/radio-segnalazioni/AAAA-MM.jsonl.php` (cartella chiusa al web e protetta dal deploy, creata da sola). Se `storage/` non c'è, vanno in `segnalazioni/` accanto a `segnala.php`, che deve essere scrivibile; il suo `.htaccess` blocca l'accesso dal web.
 - `index.html`: rimanda alla pagina `https://xtremepc.it/download#xtreme-radio`, dove si scarica il programma.
 
 Il programma, la descrizione e la licenza si gestiscono dal backend del sito, sezione **Download**, come gli altri programmi gratuiti.
