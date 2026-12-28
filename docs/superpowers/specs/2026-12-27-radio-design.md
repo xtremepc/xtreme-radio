@@ -1,6 +1,6 @@
 # Xtreme Radio: progetto (design)
 
-Data: 27/12/2026. Cartella del progetto: `~/Documents/PROGETTI-VibeCoding/Radio`.
+Data: 27/12/2026. Cartella del progetto: `~/Documents/PROGETTI-VibeCoding/tools/Radio`.
 
 ## Intento
 
