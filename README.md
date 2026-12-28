@@ -6,6 +6,8 @@
 
 <p align="center">Le radio italiane e quelle di tutto il mondo in un'unica app per Windows e Mac, con l'onda del suono che scorre sulla scala delle frequenze.</p>
 
+**Italiano** | [English](README.en.md)
+
 ## Download
 
 Gratuito, dal sito di Xtreme Pc:
